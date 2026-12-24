@@ -8,6 +8,8 @@ It runs the original DAI firmware, with video, keyboard, sound, cassette, the DA
 
 ![DAI Emulator](src/DAI.Emulator.Desktop/screenshot/Screenshot%202026-12-24%20102415.png)
 
+Watch a demo on YouTube: https://youtu.be/7zFfuESy-Rw
+
 ## Features
 
 - Boots the original DAI ROMs: BASIC, video, keyboard, sound (8253 and sound generator) through OpenAL.
