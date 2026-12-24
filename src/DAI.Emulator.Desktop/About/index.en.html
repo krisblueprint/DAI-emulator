@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAI Emulator – user guide and background</title>
+<style>
+  :root{
+    --bg:#0d1511; --panel:#142019; --panel2:#1a2a21; --line:#27402f;
+    --text:#e4efe7; --muted:#9db3a5; --accent:#4cd97b; --amber:#ffb000; --red:#ff6b5e; --blue:#6cb6ff;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--accent)}
+  header.hero{background:linear-gradient(160deg,#0f2a1b 0%,#0d1511 60%);border-bottom:1px solid var(--line);padding:56px 20px 40px}
+  .wrap{max-width:1000px;margin:0 auto}
+  .langs{text-align:right;font-size:.9rem;color:var(--muted);margin-bottom:10px}
+  .badge{display:inline-block;font:12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+  h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;margin:16px 0 12px}
+  h1 span{color:var(--accent)}
+  .lead{font-size:1.15rem;color:var(--muted);max-width:720px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .chip{font-size:.85rem;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;color:var(--muted)}
+  nav{position:sticky;top:0;z-index:5;background:rgba(13,21,17,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px 20px}
+  nav a{white-space:nowrap;text-decoration:none;color:var(--muted);padding:6px 12px;border-radius:8px;font-size:.92rem}
+  nav a:hover{background:var(--panel);color:var(--text)}
+  main{padding:20px}
+  section{padding:36px 0;border-bottom:1px solid var(--line)}
+  section:last-of-type{border-bottom:0}
+  h2{font-size:1.7rem;margin:0 0 6px}
+  h2 .n{font:14px var(--mono);color:var(--accent);margin-right:10px}
+  h3{font-size:1.1rem;margin:26px 0 6px;color:#fff}
+  p{margin:.6em 0}
+  .muted{color:var(--muted)}
+  code,kbd{font-family:var(--mono);font-size:.88em;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+  kbd{border-bottom-width:2px}
+  pre{background:#0a110d;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font:13.5px/1.5 var(--mono)}
+  pre code{background:none;border:0;padding:0}
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .card h3{margin-top:0}
+  .callout{border-left:4px solid var(--blue);background:var(--panel);border-radius:0 10px 10px 0;padding:12px 16px;margin:16px 0}
+  .callout.warn{border-color:var(--amber)}
+  .callout.stop{border-color:var(--red)}
+  .callout.ok{border-color:var(--accent)}
+  .callout b.t{display:block;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+  .callout.warn b.t{color:var(--amber)} .callout.stop b.t{color:var(--red)} .callout.ok b.t{color:var(--accent)} .callout b.t{color:var(--blue)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.95rem;background:var(--panel);border-radius:10px;overflow:hidden}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--panel2);font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  tr:last-child td{border-bottom:0}
+  .yes{color:var(--accent);font-weight:600} .no{color:var(--muted)}
+  ol.steps{counter-reset:s;list-style:none;padding:0;margin:14px 0}
+  ol.steps li{counter-increment:s;position:relative;padding:4px 0 14px 48px}
+  ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#07210f;font-weight:700;display:grid;place-items:center}
+  .tree{font:13.5px/1.55 var(--mono);white-space:pre}
+  .led{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px;background:#555}
+  .led.g{background:var(--accent)} .led.r{background:var(--red)} .led.a{background:#555;box-shadow:0 0 0 3px var(--amber)}
+  .timeline{border-left:2px solid var(--line);margin:18px 0 0 8px;padding-left:22px}
+  .timeline .item{position:relative;padding-bottom:18px}
+  .timeline .item::before{content:"";position:absolute;left:-30px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--accent);border:3px solid var(--bg)}
+  .timeline .item b{color:#fff}
+  footer{padding:30px 20px 60px;color:var(--muted);font-size:.9rem;text-align:center}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="langs"><a href="index.nl.html">Nederlands</a> · <b>English</b> · <a href="index.fr.html">Français</a></div>
+    <span class="badge">Intel 8080A · 1978 · .NET 10 · Avalonia</span>
+    <h1>DAI <span>Emulator</span></h1>
+    <p class="lead">An emulator of the DAI Personal Computer, the Belgian home computer from 1978. With cassette, disk drive, SD-DOS, sound, a Belgian (or other) keyboard and three languages. This page explains how to use it, what to watch out for and how it was made.</p>
+    <div class="chips">
+      <span class="chip">Windows &amp; Linux</span>
+      <span class="chip">English · Dutch · French</span>
+      <span class="chip">Entirely generated with AI</span>
+      <span class="chip">All ROMs included, SD-DOS too</span>
+    </div>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#start">Quick start</a>
+  <a href="#roms">ROMs</a>
+  <a href="#reset">When to reset</a>
+  <a href="#menu">Menus</a>
+  <a href="#cassette">Cassette</a>
+  <a href="#disk">Disk drive</a>
+  <a href="#sd">SD-DOS</a>
+  <a href="#toetsenbord">Keyboard</a>
+  <a href="#leds">LEDs</a>
+  <a href="#valkuilen">Watch out</a>
+  <a href="#gemaakt">How it was made</a>
+</div></nav>
+
+<main><div class="wrap">
+
+<section id="start">
+  <h2><span class="n">01</span>Quick start</h2>
+  <p class="muted">Four steps from an empty folder to the BASIC prompt of the DAI.</p>
+  <ol class="steps">
+    <li><b>Build or start the program.</b> Install the <a href="https://dotnet.microsoft.com/download">.NET 10 SDK</a> and open the project in Visual Studio, or start it from the command line with <code>dotnet run --project src/DAI.Emulator.Desktop/DAI.Emulator.Desktop.csproj</code>.</li>
+    <li><b>Check the ROMs.</b> The ROMs of the DAI, the character set, the disk firmware and the SD-DOS ROM are included in the folder <code>ROMs</code> next to the program and are recognised automatically at start-up (see <a href="#roms">ROMs</a>). You do not have to add anything yourself.</li>
+    <li><b>Click Start.</b> The DAI starts straight away with the ROMs and the character set. If they are not loaded yet, the status line at the bottom tells you to load the ROMs first.</li>
+    <li><b>Press a key.</b> After the DAI start-up screen you are in BASIC. Type for example <code>PRINT "HELLO"</code>.</li>
+  </ol>
+  <div class="callout ok"><b class="t">Tip</b>You choose the language of the menus under <b>Options &gt; Language / Taal / Langue</b>. The default is English; your choice is remembered.</div>
+</section>
+
+<section id="roms">
+  <h2><span class="n">02</span>How the ROMs work</h2>
+  <p>The DAI keeps its firmware (the operating system and BASIC) in ROM chips. The <b>DAI firmware, the character set, the disk firmware and the SD-DOS ROM are included with the application</b>, with the permission of the owners, so the emulator can start straight away. Disk images and programs are not included.</p>
+
+  <h3>What is included</h3>
+  <table>
+    <tr><th>Item</th><th>Format</th><th>Included?</th></tr>
+    <tr><td><b>The three ROMs of the DAI</b></td><td>8 KB each, BIN or Intel HEX</td><td class="yes">Yes</td></tr>
+    <tr><td><b>Character set</b></td><td>4096 bytes, e.g. <code>DAICHAR.HEX</code></td><td class="yes">Yes</td></tr>
+    <tr><td><b>Disk firmware</b></td><td>4 KB (for 160K and 640K disks) or 8 KB</td><td class="yes">Yes (needed for the disk drive)</td></tr>
+    <tr><td><b>SD-DOS ROM</b></td><td>2 KB, or a 64 KB image with the code at F000</td><td class="yes">Yes (needed for SD-DOS)</td></tr>
+  </table>
+
+  <h3>The <code>ROMs</code> folder</h3>
+  <p>Put the files in a folder <code>ROMs</code> next to the program. The emulator works out what belongs to what:</p>
+  <pre class="tree">ROMs\
+├─ Firmware1.1\          ← default version: the three ROMs of the DAI
+│    ├─ rom1.bin
+│    ├─ rom2.bin
+│    └─ rom3.bin
+├─ Firmware1.0\          ← optionally a second version
+├─ DAICHAR.HEX           ← the character set
+├─ disk-firmware.bin     ← name contains disk, drive, sdos or floppy
+└─ SD_DOS_1.a80.bin      ← name contains sd-dos or sd_dos</pre>
+  <ul>
+    <li>The <b>order</b> of the three ROM files does not matter: the emulator tries the combinations and picks the one with which the DAI really starts. If no order works, you get a warning in the log.</li>
+    <li>With several firmware versions in subfolders you choose one with <b>Options &gt; Firmware</b>; the DAI then restarts. <code>Firmware1.1</code> is the default and the version you chose last is remembered.</li>
+    <li>If the files are somewhere else, load them with <b>Options &gt; ROMs</b>: ROM set, character set, disk firmware and SD-DOS ROM.</li>
+  </ul>
+
+  <div class="callout warn"><b class="t">Watch out: get the ROM as a real file</b>
+    If you use a ROM of your own or a newer one, for example from GitHub: you sometimes save the <i>web page</i> instead of the binary file. The emulator checks this for the SD-DOS ROM (it must start with a jump to F0xx–F7xx) and refuses a wrong ROM with a clear message in the log. Use the &ldquo;raw&rdquo; link or the download button, and check that the file size is right (for example exactly 65536 bytes for the 64 KB image).</div>
+
+  <div class="callout"><b class="t">What the log says</b>For every loaded ROM the emulator writes the name, size and SHA256 fingerprint in the log, so you can always tell which version is running.</div>
+</section>
+
+<section id="reset">
+  <h2><span class="n">03</span>When do you have to reset?</h2>
+  <p>This is the most important habit to learn. A real DAI checks its hardware <i>at start-up</i>: BASIC then looks whether there is a maths chip, the disk system reports itself, and so on. A change to the &ldquo;connected hardware&rdquo; therefore only works after a new start.</p>
+
+  <table>
+    <tr><th>What you do</th><th>Reset needed?</th><th>Why</th></tr>
+    <tr><td>Switching the AM9511 maths processor on or off</td><td class="yes">Yes</td><td>BASIC only tests the chip at start-up.</td></tr>
+    <tr><td>Switching &ldquo;Disk drive connected&rdquo; on or off</td><td class="yes">Yes</td><td>The X-bus is (re)connected at a start.</td></tr>
+    <tr><td>Switching &ldquo;SD-DOS connected&rdquo; on or off</td><td class="yes">Yes</td><td>Same, and the card starts its own program at start-up.</td></tr>
+    <tr><td>Booting from diskette (loading an image in drive 0)</td><td class="yes">Yes</td><td>The DAI only looks for the boot sector at start-up.</td></tr>
+    <tr><td>Loading another ROM set</td><td class="yes">Yes, to be sure</td><td>The machine must start fresh from the new firmware.</td></tr>
+    <tr><td>Choosing another firmware version (Options &gt; Firmware)</td><td class="no">No</td><td>The emulator restarts the DAI itself.</td></tr>
+    <tr><td>Changing a diskette while the DAI is running</td><td class="no">No</td><td>You simply use DOS commands on the new diskette.</td></tr>
+    <tr><td>Loading, rewinding or saving a cassette</td><td class="no">No</td><td>That is done with <code>LOAD</code> and <code>SAVE</code> in the DAI.</td></tr>
+    <tr><td>Changing CPU speed, sound, keyboard or language</td><td class="no">No</td><td>It takes effect immediately.</td></tr>
+  </table>
+
+  <h3>Start, Stop and Reset</h3>
+  <ul>
+    <li><b>Start</b> switches the DAI on and starts it with the current settings.</li>
+    <li><b>Stop</b> switches the DAI off: the screen goes black and the memory is cleared, just like switching off a real machine. It is therefore not a pause button.</li>
+    <li><b>Reset</b> restarts the running DAI. The button (and the menu item) is only available <i>while the emulator is running</i>. When the emulator is stopped Reset makes no sense: click Start instead, which starts with the current settings.</li>
+  </ul>
+
+  <div class="callout warn"><b class="t">Watch out</b>A reset wipes everything in the memory of the DAI, including a BASIC program that you typed without <code>SAVE</code>. A change that you already saved on a diskette stays there.</div>
+</section>
+
+<section id="menu">
+  <h2><span class="n">04</span>The menus</h2>
+  <p class="muted">The names below are the English defaults. If you choose another language, the same items are on the same place in that language.</p>
+  <div class="grid">
+    <div class="card"><h3>Machine</h3>
+      <p>Start, Stop, Reset.<br><b>Log</b>: opens the log window (red on errors; the title &ldquo;Machine&rdquo; then turns red too).<br><b>Paste text</b> (<kbd>Ctrl</kbd>+<kbd>V</kbd>): types the text of the clipboard into the DAI.</p></div>
+    <div class="card"><h3>Cassette</h3>
+      <p>Load (WAV or DAI), Rewind, Save (WAV or DAI). Saving is only possible after the DAI has put something on cassette and the motor has stopped.</p></div>
+    <div class="card"><h3>Disk</h3>
+      <p>&ldquo;Disk drive connected&rdquo;, and per drive (0 and 1): <b>Load disk n (HFE)</b> and <b>Eject disk n</b>.</p></div>
+    <div class="card"><h3>SD-DOS</h3>
+      <p>&ldquo;SD-DOS connected&rdquo;, Choose SD card (folder) and Open SD card (folder).</p></div>
+    <div class="card"><h3>Options</h3>
+      <p><b>Fast loading</b>, <b>CPU</b> (1x to 25x), <b>AM9511</b>, <b>Firmware</b>, DAI, disk and cassette sound, <b>Keyboard</b>, <b>Language</b> and at the bottom <b>ROMs</b>.</p></div>
+    <div class="card"><h3>About</h3>
+      <p>A short explanation of how the application came about, and the button that opens this user guide.</p></div>
+  </div>
+  <div class="callout"><b class="t">Remembered between sessions</b>The emulator keeps in <code>settings.ini</code> (Windows: <code>%APPDATA%\DAI.Emulator</code>) among other things the firmware choice, the switches for disk drive, SD-DOS and AM9511, the disk images in the drives, the SD folder, the language and the keyboard. The CPU speed is <b>not</b> remembered: it is 1x at every start.</div>
+</section>
+
+<section id="cassette">
+  <h2><span class="n">05</span>Loading and saving cassettes</h2>
+  <p>The DAI stored programs on cassette. The emulator plays back the cassette signal, so you use the same commands as in the past:</p>
+  <ol class="steps">
+    <li>Choose <b>Cassette &gt; Load</b> and open a WAV or <code>.dai</code> file.</li>
+    <li>In the DAI type <code>LOAD</code> and press the space bar (as the status line says). Then <code>RUN</code>.</li>
+    <li>Switch <b>Fast loading</b> on so you do not have to wait: the emulator runs as fast as possible while the cassette motor is running (no cassette sound in that mode).</li>
+  </ol>
+  <h3>File types</h3>
+  <ul>
+    <li><b>WAV</b>: also digitisations of real, messy tapes. The signal is first cleaned up (DC offset and noise removed, the right polarity chosen automatically) and then re-timed to the exact DAI cycles.</li>
+    <li><b>.dai</b>: the bytes of a recording. They are converted into the cassette signal.</li>
+    <li><b>Text listings</b>: if a .dai or WAV file contains only text (a BASIC listing without program header, like some old games), the emulator recognises that and pastes the text straight into the DAI, almost instantly. That only works when the DAI is running and no <code>LOAD</code> is in progress.</li>
+    <li><b>Saving</b>: type <code>SAVE</code> in the DAI, let the recording finish, and then choose Cassette &gt; Save. A saved WAV can be loaded again later.</li>
+  </ul>
+  <div class="callout"><b class="t">Pasting text</b>With <kbd>Ctrl</kbd>+<kbd>V</kbd> the text of the clipboard goes straight into the keyboard buffer of the DAI firmware, just as the keyboard routine itself would do. A listing of a few KB is in memory in half a second. Characters that the DAI does not have are skipped.</div>
+</section>
+
+<section id="disk">
+  <h2><span class="n">06</span>Disk drive and disks</h2>
+  <p>The disk unit of the DAI runs its own firmware (8085 with WD279x controller); the emulator really runs that original firmware. Supported are <b>160K disks (FM)</b> and <b>640K disks (MFM)</b> as <b>HFE image</b>.</p>
+  <h3>Booting from diskette</h3>
+  <ol class="steps">
+    <li>Load the disk firmware (automatically from the <code>ROMs</code> folder or via Options &gt; ROMs).</li>
+    <li>Load an image with <b>Disk &gt; Load disk 0 (HFE)</b>.</li>
+    <li>Tick <b>Disk drive connected</b>.</li>
+    <li>Click <b>Reset</b> (or Stop and Start). The DAI boots from the diskette.</li>
+  </ol>
+  <ul>
+    <li>For 160K and 640K images use the <b>4 KB firmware</b>. The 8 KB firmware (SDOS 3.0, meant for the 320K model) looks for a file <code>$BOOT</code> and has not been tested.</li>
+    <li>Changes to a diskette are saved when you quit or eject; the original stays as a <code>.bak</code> file.</li>
+    <li>A command on an empty drive (for example <code>DIR 1</code> without a diskette) makes DOS report an error instead of hanging. Only starting with &ldquo;Disk drive connected&rdquo; <i>without</i> a diskette in drive 0 makes the DAI wait, with an error sound and a quickly flashing red LED as a sign.</li>
+    <li>You switch the disk sound (head steps and sectors) on or off under Options.</li>
+  </ul>
+  <div class="callout warn"><b class="t">Not tested</b>Writing and formatting MFM disks has not been tested. Make a copy of an important image before you work on it.</div>
+</section>
+
+<section id="sd">
+  <h2><span class="n">07</span>SD-DOS: an SD card for the X-bus</h2>
+  <p>SD-DOS is a home-built card with an Arduino and an SD card that fits on the X-bus of the DAI (project on GitHub: <a href="https://github.com/pit-le-rouge/DAI-SD-DOS">DAI-SD-DOS</a>). In the emulator the Arduino is imitated following its sketch, together with the 2 KB ROM at <code>F000</code>.</p>
+  <ul>
+    <li>The &ldquo;SD card&rdquo; is an ordinary <b>folder</b> on your computer (by default <code>SD-kaart</code> next to the program). So no disk images are needed.</li>
+    <li>Files are called <code>NAME.BAS</code> (BASIC), <code>NAME.BIN</code> (machine code) and <code>NAME.TAB</code>.</li>
+    <li>Commands: <code>LOAD</code>/<code>SAVE</code> (with or without a name, <code>AUTOn</code>), <code>DIR</code>, <code>COPY</code>, <code>RENAME</code>, <code>DELETE</code>, <code>INDXAUTO</code>, <code>ABOUTDOS</code>. <code>R</code>/<code>W</code> work with <code>.BIN</code>, <code>LOAD</code>/<code>SAVE</code> with <code>.BAS</code>, <code>LOADA</code>/<code>SAVEA</code> with <code>.TAB</code>.</li>
+    <li>You start a <code>.BIN</code> program for example with <code>UT</code> followed by <code>R "NAME"</code>.</li>
+  </ul>
+  <h3>Connecting it</h3>
+  <ol class="steps">
+    <li>The SD-DOS ROM is already in the <code>ROMs</code> folder (name with <code>sd-dos</code> or <code>sd_dos</code>) and is found automatically. You load another version via <b>Options &gt; ROMs &gt; Load SD-DOS ROM</b>.</li>
+    <li>Tick <b>SD-DOS connected</b> and click <b>Reset</b>.</li>
+    <li>Put files in the SD folder. Use <b>SD-DOS &gt; Open SD card (folder)</b> to open it.</li>
+  </ol>
+  <div class="callout stop"><b class="t">Disk drive and SD-DOS exclude each other</b>The X-bus only fits one storage method at a time, just like in a real DAI. If you switch one on, the other switches off automatically.</div>
+  <div class="callout"><b class="t">Text files</b>A real SD-DOS does not read plain text listings, only BASIC in tokenised form. First open such a listing with <b>Cassette &gt; Load</b> (or paste it) and then keep it in the DAI with <code>SAVE "NAME"</code>. The Memocom card has not been rebuilt.</div>
+</section>
+
+<section id="toetsenbord">
+  <h2><span class="n">08</span>Keyboard and language</h2>
+  <p>The keyboard of the DAI does not look like that of a modern PC. Under <b>Options &gt; Keyboard</b> there are two choices:</p>
+  <div class="grid">
+    <div class="card"><h3>Automatic <span class="muted">(default)</span></h3>
+      <p>A key gives the character printed on it, in the layout of your PC: Belgian or French AZERTY, QWERTY or QWERTZ. The emulator looks up that character on the DAI and presses the right DAI key, with the DAI shift where needed.</p></div>
+    <div class="card"><h3>DAI</h3>
+      <p>The keys are fixed in the place they have on the DAI keyboard (QWERTY positions), as in the first versions.</p></div>
+  </div>
+  <h3>What you should know in automatic mode</h3>
+  <ul>
+    <li><b>Capitals and lower case:</b> as on the real DAI, letters give capitals without <kbd>Shift</kbd> and lower case with <kbd>Shift</kbd>. Caps Lock is ignored.</li>
+    <li><b>Missing characters:</b> the DAI does not know all PC characters. <code>@ # { } | \ €</code> and accented letters do nothing.</li>
+    <li><b>Digits on AZERTY:</b> the digit keys give an accent or another character without Shift, so for a digit you hold <kbd>Shift</kbd>, as everywhere on AZERTY.</li>
+    <li>Enter, the arrows, Tab, Esc, Ctrl, Insert and Delete simply work.</li>
+  </ul>
+  <h3>Language</h3>
+  <p>Menus, buttons, tooltips, the status line, the log window and the file dialogs exist in <b>English</b> (default), <b>Dutch</b> and <b>French</b>. You switch under <b>Options &gt; Language / Taal / Langue</b>. The change is visible immediately, also in old lines of the log window, and is saved.</p>
+</section>
+
+<section id="leds">
+  <h2><span class="n">09</span>The LEDs at the bottom</h2>
+  <p>At the bottom right there are four LEDs: <b>Cassette</b>, <b>Disk 0</b>, <b>Disk 1</b> and <b>SD-DOS</b>.</p>
+  <table>
+    <tr><th>Appearance</th><th>Meaning</th></tr>
+    <tr><td><span class="led"></span>Grey</td><td>Idle.</td></tr>
+    <tr><td><span class="led g"></span>Green, flickering</td><td>Reading or writing (cassette, diskette or SD card).</td></tr>
+    <tr><td><span class="led a"></span>Amber ring</td><td>The device is still <i>busy</i>, even if the LED itself is off for a moment: the cassette motor is running, the drive was active just now (5 seconds after the last activity) or the SD card is executing a command. Handy with long loading times that have pauses: as long as the ring is there, do not interfere.</td></tr>
+    <tr><td><span class="led r"></span>Fast red (Disk 0)</td><td>The DAI started with &ldquo;Disk drive connected&rdquo; but without a diskette in drive 0.</td></tr>
+  </table>
+</section>
+
+<section id="valkuilen">
+  <h2><span class="n">10</span>What to watch out for</h2>
+  <div class="grid">
+    <div class="card"><h3>No ROM, no start</h3><p>If the ROM set and the character set are missing (for example because the folder <code>ROMs</code> was removed or moved), the emulator stays on the message &ldquo;Load the ROM set and the character set&rdquo;. Look in the log (Machine &gt; Log) to see which ROM was recognised.</p></div>
+    <div class="card"><h3>Changing hardware = reset</h3><p>You change AM9511, disk drive and SD-DOS and then you reset. See <a href="#reset">the table</a>.</p></div>
+    <div class="card"><h3>Stop is switching off</h3><p>After Stop your program is gone. Save first with <code>SAVE</code> on cassette, diskette or SD-DOS.</p></div>
+    <div class="card"><h3>Fast is silent</h3><p>Above 1x CPU speed, and with Fast loading, there is no sound. The speed is back at 1x at every start.</p></div>
+    <div class="card"><h3>One storage card at a time</h3><p>Disk drive or SD-DOS, never both. The second one is disconnected automatically.</p></div>
+    <div class="card"><h3>Raw ROM files</h3><p>A saved web page is not a ROM. Check the size of the file.</p></div>
+    <div class="card"><h3>A red &ldquo;Machine&rdquo;</h3><p>Means that the log contains an error. Open Machine &gt; Log: the messages are in plain language.</p></div>
+    <div class="card"><h3>Not everything is tested</h3><p>The 8 KB disk firmware and writing or formatting MFM disks have not been tested.</p></div>
+  </div>
+</section>
+
+<section id="gemaakt">
+  <h2><span class="n">11</span>How this emulator was made</h2>
+  <p>The application was <b>entirely generated with AI</b>. The maker gave the instructions, tried every version in Visual Studio and reported what was wrong. The reference was the MAME driver of the DAI (<code>src/mame/dai</code>).</p>
+
+  <div class="timeline">
+    <div class="item"><b>Start with Copilot.</b> The project started as an emulator in Visual Studio, set up with Copilot.</div>
+    <div class="item"><b>Continued with Claude.</b> Afterwards the work was continued with Claude from Anthropic, in a long series of short steps: first start-up, video and keyboard, then cassette, sound, disk drives and the rest.</div>
+    <div class="item"><b>Every change, a new version.</b> Every change produced a new folder (0.80 &hellip; 1.20) that the maker tested. Error messages, log files and screenshots went back to the AI, which made the next version.</div>
+  </div>
+
+  <h3>How it is built</h3>
+  <table>
+    <tr><th>Part</th><th>What it does</th></tr>
+    <tr><td><code>DAI.Emulator.Core</code></td><td>The emulator itself, independent of the user interface: Intel 8080A, memory and bus, 8255, 8253, TMS5501, video, cassette, disk unit with WD279x controller and 8085, AM9511, SD-DOS card, ROM recognition and translations.</td></tr>
+    <tr><td><code>DAI.Emulator.Desktop</code></td><td>The Avalonia window with menus, LEDs, sound (OpenAL, with <code>winmm</code> as alternative on Windows) and the log window.</td></tr>
+    <tr><td><code>DAI.Emulator.Tests</code></td><td>xUnit tests of the Core, among others for ROM loaders, WAV and tape processing, SD-DOS, the keyboard and the translations.</td></tr>
+  </table>
+
+  <h3>How the AI checked its work</h3>
+  <ul>
+    <li><b>A test harness without a window</b> started the complete emulator, typed keys, loaded cassettes, disk images and the SD-DOS ROM and made screenshots, so that many errors were found before a version reached the maker.</li>
+    <li><b>What the AI could not do:</b> build or look at the Avalonia window itself. The window layer was therefore only checked for syntax errors; real tests were done by the maker in Visual Studio.</li>
+    <li><b>A log window as a diagnostic.</b> Many problems (a wrong ROM, a hanging SD card) were solved because the maker passed the log lines on to the AI.</li>
+    <li>The firmware of the DAI itself was not changed: the emulator runs the original ROMs.</li>
+    <li><b>License and sources:</b> the code was written from scratch in C# and is under the <b>MIT License</b>. The MAME driver for the DAI was only used as a reference for how the hardware behaves; no MAME source files are included. The license does not apply to the ROMs (see <code>NOTICE.txt</code>).</li>
+  </ul>
+
+  <div class="callout"><b class="t">Honest about the AI</b>The AI makes mistakes. That shows in the list of bugs that turned up on the way and were solved, such as an SD card that hung on the file list or saved WAVs that came back with inverted polarity. Report what you run into, preferably with the log.</div>
+</section>
+
+<section id="bouwen">
+  <h2><span class="n">12</span>Building and testing</h2>
+<pre><code>dotnet run  --project src/DAI.Emulator.Desktop/DAI.Emulator.Desktop.csproj
+dotnet test tests/DAI.Emulator.Tests/DAI.Emulator.Tests.csproj</code></pre>
+  <p class="muted">Requires: the .NET 10 SDK. The folders <code>ROMs</code> and <code>SD-kaart</code> are next to the program. The version number comes from <code>&lt;Version&gt;</code> in the csproj file and is shown in the title bar.</p>
+</section>
+
+</div></main>
+
+<footer>
+  DAI Emulator · generated with AI (Copilot and Claude) · source code under the MIT License · all included ROMs, SD-DOS too, are used with permission of their owners; the ROMs and software of the DAI remain their property.
+</footer>
+
+</body>
+</html>

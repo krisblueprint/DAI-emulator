@@ -1,0 +1,123 @@
+# ---------- DAI Emulator ----------
+# The "SD card" folder that the emulator creates next to the program (user files)
+SD-kaart/
+**/SD-kaart/
+# Disk images and tapes of the user: big, and not ours to publish
+*.hfe
+*.wav
+*.dai
+# Backups made by the emulator when a diskette is saved
+*.bak
+# Settings of one user
+settings.ini
+# ROMs: no ROM of any kind goes to GitHub (they are added to the downloads, not to the source)
+ROMs/
+roms/
+**/ROMs/
+**/roms/
+*.rom
+*.ROM
+*.bin
+*.BIN
+*.hex
+*.HEX
+*.a80
+*.A80
+*.eprom
+
+# ---------- Build output ----------
+[Bb]in/
+[Oo]bj/
+[Pp]ublish/
+[Oo]ut/
+artifacts/
+*.zip
+*.nupkg
+*.snupkg
+
+# ---------- Visual Studio ----------
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+launchSettings.json.user
+*.rsuser
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+ARM/
+ARM64/
+bld/
+[Ll]og/
+[Ll]ogs/
+*.log
+*.tmp
+*.tmp_proj
+*_i.c
+*_p.c
+*.ilk
+*.meta
+*.obj
+*.pch
+*.pdb
+*.pgc
+*.pgd
+*.rsp
+*.sbr
+*.tlb
+*.tli
+*.tlh
+*.vspscc
+*.vssscc
+.builds
+*.pidb
+*.svclog
+*.scc
+# Visual Studio cache and options
+*.VC.db
+*.VC.VC.opendb
+*.sap
+*.psess
+*.vsp
+*.vspx
+*.ncb
+*.aps
+ipch/
+.vscode/
+# TestResults, coverage
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.trx
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+.localhistory/
+# ReSharper, Rider, JetBrains
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+.idea/
+*.sln.iml
+# NuGet
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+project.lock.json
+.nuget/
+*.nuget.props
+*.nuget.targets
+
+# ---------- Operating systems ----------
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*~
+*.swp

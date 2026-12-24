@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAI Emulator – gebruiksaanwijzing en achtergrond</title>
+<style>
+  :root{
+    --bg:#0d1511; --panel:#142019; --panel2:#1a2a21; --line:#27402f;
+    --text:#e4efe7; --muted:#9db3a5; --accent:#4cd97b; --amber:#ffb000; --red:#ff6b5e; --blue:#6cb6ff;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--accent)}
+  header.hero{background:linear-gradient(160deg,#0f2a1b 0%,#0d1511 60%);border-bottom:1px solid var(--line);padding:56px 20px 40px}
+  .wrap{max-width:1000px;margin:0 auto}
+  .langs{text-align:right;font-size:.9rem;color:var(--muted);margin-bottom:10px}
+  .badge{display:inline-block;font:12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+  h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.1;margin:16px 0 12px}
+  h1 span{color:var(--accent)}
+  .lead{font-size:1.15rem;color:var(--muted);max-width:720px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .chip{font-size:.85rem;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;color:var(--muted)}
+  nav{position:sticky;top:0;z-index:5;background:rgba(13,21,17,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px 20px}
+  nav a{white-space:nowrap;text-decoration:none;color:var(--muted);padding:6px 12px;border-radius:8px;font-size:.92rem}
+  nav a:hover{background:var(--panel);color:var(--text)}
+  main{padding:20px}
+  section{padding:36px 0;border-bottom:1px solid var(--line)}
+  section:last-of-type{border-bottom:0}
+  h2{font-size:1.7rem;margin:0 0 6px}
+  h2 .n{font:14px var(--mono);color:var(--accent);margin-right:10px}
+  h3{font-size:1.1rem;margin:26px 0 6px;color:#fff}
+  p{margin:.6em 0}
+  .muted{color:var(--muted)}
+  code,kbd{font-family:var(--mono);font-size:.88em;background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+  kbd{border-bottom-width:2px}
+  pre{background:#0a110d;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font:13.5px/1.5 var(--mono)}
+  pre code{background:none;border:0;padding:0}
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .card h3{margin-top:0}
+  .callout{border-left:4px solid var(--blue);background:var(--panel);border-radius:0 10px 10px 0;padding:12px 16px;margin:16px 0}
+  .callout.warn{border-color:var(--amber)}
+  .callout.stop{border-color:var(--red)}
+  .callout.ok{border-color:var(--accent)}
+  .callout b.t{display:block;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+  .callout.warn b.t{color:var(--amber)} .callout.stop b.t{color:var(--red)} .callout.ok b.t{color:var(--accent)} .callout b.t{color:var(--blue)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.95rem;background:var(--panel);border-radius:10px;overflow:hidden}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--panel2);font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  tr:last-child td{border-bottom:0}
+  .yes{color:var(--accent);font-weight:600} .no{color:var(--muted)}
+  ol.steps{counter-reset:s;list-style:none;padding:0;margin:14px 0}
+  ol.steps li{counter-increment:s;position:relative;padding:4px 0 14px 48px}
+  ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#07210f;font-weight:700;display:grid;place-items:center}
+  .tree{font:13.5px/1.55 var(--mono);white-space:pre}
+  .led{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px;background:#555}
+  .led.g{background:var(--accent)} .led.r{background:var(--red)} .led.a{background:#555;box-shadow:0 0 0 3px var(--amber)}
+  .timeline{border-left:2px solid var(--line);margin:18px 0 0 8px;padding-left:22px}
+  .timeline .item{position:relative;padding-bottom:18px}
+  .timeline .item::before{content:"";position:absolute;left:-30px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--accent);border:3px solid var(--bg)}
+  .timeline .item b{color:#fff}
+  footer{padding:30px 20px 60px;color:var(--muted);font-size:.9rem;text-align:center}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="langs"><b>Nederlands</b> · <a href="index.en.html">English</a> · <a href="index.fr.html">Français</a></div>
+    <span class="badge">Intel 8080A · 1978 · .NET 10 · Avalonia</span>
+    <h1>DAI <span>Emulator</span></h1>
+    <p class="lead">Een emulator van de DAI Personal Computer, de Belgische thuiscomputer uit 1978. Met cassette, diskdrive, SD-DOS, geluid, een Belgisch (of ander) toetsenbord en drie talen. Op deze pagina vind je hoe je hem gebruikt, waar je op moet letten en hoe hij gemaakt werd.</p>
+    <div class="chips">
+      <span class="chip">Windows &amp; Linux</span>
+      <span class="chip">Engels · Nederlands · Frans</span>
+      <span class="chip">Volledig met AI gegenereerd</span>
+      <span class="chip">Alle ROM's meegeleverd, ook SD-DOS</span>
+    </div>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#start">Snel starten</a>
+  <a href="#roms">ROM's</a>
+  <a href="#reset">Wanneer resetten?</a>
+  <a href="#menu">Menu's</a>
+  <a href="#cassette">Cassette</a>
+  <a href="#disk">Diskdrive</a>
+  <a href="#sd">SD-DOS</a>
+  <a href="#toetsenbord">Toetsenbord</a>
+  <a href="#leds">Led's</a>
+  <a href="#valkuilen">Let op</a>
+  <a href="#gemaakt">Hoe gemaakt</a>
+</div></nav>
+
+<main><div class="wrap">
+
+<section id="start">
+  <h2><span class="n">01</span>Snel starten</h2>
+  <p class="muted">Vier stappen van een lege map tot de BASIC-prompt van de DAI.</p>
+  <ol class="steps">
+    <li><b>Bouw of start het programma.</b> Installeer de <a href="https://dotnet.microsoft.com/download">.NET 10 SDK</a> en open het project in Visual Studio, of start vanaf de opdrachtregel met <code>dotnet run --project src/DAI.Emulator.Desktop/DAI.Emulator.Desktop.csproj</code>.</li>
+    <li><b>Controleer de ROM's.</b> De ROM's van de DAI, de tekenset, de disk-firmware en de SD-DOS-ROM worden meegeleverd in de map <code>ROMs</code> naast het programma en bij het opstarten automatisch herkend (zie <a href="#roms">ROM's</a>). Je hoeft zelf niets toe te voegen.</li>
+    <li><b>Klik op Start.</b> De DAI start meteen op met de ROM's en de tekenset. Zijn die nog niet geladen, dan zegt de statusregel onderaan dat je eerst de ROM's moet laden.</li>
+    <li><b>Druk op een toets.</b> Na het opstartscherm van de DAI kom je in BASIC. Typ bijvoorbeeld <code>PRINT "HALLO"</code>.</li>
+  </ol>
+  <div class="callout ok"><b class="t">Tip</b>De taal van de menu's kies je onder <b>Options &gt; Language / Taal / Langue</b>. Standaard is dat Engels; je keuze wordt onthouden.</div>
+</section>
+
+<section id="roms">
+  <h2><span class="n">02</span>Hoe de ROM's werken</h2>
+  <p>De DAI heeft een firmware (het besturingssysteem en BASIC) in ROM-chips. De <b>firmware van de DAI, de tekenset, de disk-firmware en de SD-DOS-ROM worden met de applicatie meegeleverd</b>, met toestemming van de rechthebbenden, zodat de emulator meteen kan starten. Diskimages en programma's worden niet meegeleverd.</p>
+
+  <h3>Wat erbij zit</h3>
+  <table>
+    <tr><th>Onderdeel</th><th>Formaat</th><th>Meegeleverd?</th></tr>
+    <tr><td><b>De drie ROM's van de DAI</b></td><td>8 KB elk, BIN of Intel HEX</td><td class="yes">Ja</td></tr>
+    <tr><td><b>Tekenset</b></td><td>4096 bytes, bv. <code>DAICHAR.HEX</code></td><td class="yes">Ja</td></tr>
+    <tr><td><b>Disk-firmware</b></td><td>4 KB (voor 160K- en 640K-schijven) of 8 KB</td><td class="yes">Ja (nodig voor de diskdrive)</td></tr>
+    <tr><td><b>SD-DOS-ROM</b></td><td>2 KB, of een image van 64 KB met de code op F000</td><td class="yes">Ja (nodig voor SD-DOS)</td></tr>
+  </table>
+
+  <h3>De map <code>ROMs</code></h3>
+  <p>Zet de bestanden in een map <code>ROMs</code> naast het programma. De emulator zoekt zelf wat bij wat hoort:</p>
+  <pre class="tree">ROMs\
+├─ Firmware1.1\          ← standaardversie: de drie ROM's van de DAI
+│    ├─ rom1.bin
+│    ├─ rom2.bin
+│    └─ rom3.bin
+├─ Firmware1.0\          ← eventueel een tweede versie
+├─ DAICHAR.HEX           ← de tekenset
+├─ disk-firmware.bin     ← naam bevat disk, drive, sdos of floppy
+└─ SD_DOS_1.a80.bin      ← naam bevat sd-dos of sd_dos</pre>
+  <ul>
+    <li>De <b>volgorde</b> van de drie ROM-bestanden maakt niet uit: de emulator probeert de combinaties en kiest degene waarmee de DAI echt opstart. Lukt dat met geen enkele volgorde, dan krijg je een waarschuwing in het log.</li>
+    <li>Met meerdere firmwareversies in submappen kies je er één via <b>Options &gt; Firmware</b>; de DAI start dan opnieuw op. <code>Firmware1.1</code> is de standaard en de laatst gekozen versie wordt onthouden.</li>
+    <li>Staan de bestanden ergens anders, dan laad je ze met <b>Options &gt; ROMs</b>: ROM-set, tekenset, disk-firmware en SD-DOS-ROM.</li>
+  </ul>
+
+  <div class="callout warn"><b class="t">Let op: haal de ROM als echt bestand op</b>
+    Gebruik je een eigen of nieuwere ROM, bijvoorbeeld van GitHub? Dan bewaart men soms per ongeluk de <i>webpagina</i> in plaats van het binaire bestand. De emulator controleert dat voor de SD-DOS-ROM (die moet beginnen met een sprong naar F0xx–F7xx) en weigert een foute ROM met een duidelijke melding in het log. Gebruik de &ldquo;raw&rdquo;-link of de downloadknop, en controleer dat de bestandsgrootte klopt (bijvoorbeeld exact 65536 bytes voor de 64 KB-image).</div>
+
+  <div class="callout"><b class="t">Wat het log meldt</b>Bij elke geladen ROM schrijft de emulator naam, grootte en SHA256-vingerafdruk in het log, zodat je altijd kunt nagaan welke versie draait.</div>
+</section>
+
+<section id="reset">
+  <h2><span class="n">03</span>Wanneer moet je resetten?</h2>
+  <p>Dit is de belangrijkste gewoonte om aan te leren. Een echte DAI controleert zijn hardware <i>bij het opstarten</i>: BASIC kijkt dan of er een rekenchip is, het disk-systeem meldt zich, enzovoort. Een wijziging aan de &ldquo;aangesloten hardware&rdquo; werkt dus pas na een nieuwe start.</p>
+
+  <table>
+    <tr><th>Wat je doet</th><th>Reset nodig?</th><th>Waarom</th></tr>
+    <tr><td>AM9511 rekenprocessor aan- of uitzetten</td><td class="yes">Ja</td><td>BASIC test de chip alleen bij het opstarten.</td></tr>
+    <tr><td>&ldquo;Diskdrive aangesloten&rdquo; aan- of uitzetten</td><td class="yes">Ja</td><td>De X-bus wordt bij een start (her)verbonden.</td></tr>
+    <tr><td>&ldquo;SD-DOS aangesloten&rdquo; aan- of uitzetten</td><td class="yes">Ja</td><td>Idem, en de kaart start zijn eigen programma bij het opstarten.</td></tr>
+    <tr><td>Van diskette opstarten (image laden in drive 0)</td><td class="yes">Ja</td><td>De DAI zoekt de opstartsector alleen bij het opstarten.</td></tr>
+    <tr><td>Een andere ROM-set laden</td><td class="yes">Ja, om zeker te zijn</td><td>De machine moet vers vanaf de nieuwe firmware beginnen.</td></tr>
+    <tr><td>Een andere firmwareversie kiezen (Options &gt; Firmware)</td><td class="no">Nee</td><td>De emulator herstart de DAI zelf.</td></tr>
+    <tr><td>Een diskette wisselen terwijl de DAI al draait</td><td class="no">Nee</td><td>Je gebruikt gewoon DOS-commando's op de nieuwe diskette.</td></tr>
+    <tr><td>Een cassette laden, terugspoelen of opslaan</td><td class="no">Nee</td><td>Dat gebeurt via <code>LOAD</code> en <code>SAVE</code> in de DAI.</td></tr>
+    <tr><td>CPU-snelheid, geluid, toetsenbord of taal wijzigen</td><td class="no">Nee</td><td>Dat werkt meteen.</td></tr>
+  </table>
+
+  <h3>Start, Stop en Reset</h3>
+  <ul>
+    <li><b>Start</b> zet de DAI aan en start hem op met de huidige instellingen.</li>
+    <li><b>Stop</b> zet de DAI uit: het scherm wordt zwart en het geheugen is gewist, net als bij het uitschakelen van een echte machine. Het is dus geen pauzeknop.</li>
+    <li><b>Reset</b> start de draaiende DAI opnieuw op. De knop (en het menu-item) is alleen beschikbaar <i>terwijl de emulator draait</i>. Bij een gestopte emulator heeft Reset geen zin: klik dan op Start, dat start met de actuele instellingen.</li>
+  </ul>
+
+  <div class="callout warn"><b class="t">Let op</b>Bij een reset gaat alles in het geheugen van de DAI verloren, ook een BASIC-programma dat je zonder SAVE had getypt. Een wijziging aan een diskette die je al op de &ldquo;schijf&rdquo; bewaarde, blijft wel bestaan.</div>
+</section>
+
+<section id="menu">
+  <h2><span class="n">04</span>De menu's</h2>
+  <p class="muted">De namen hieronder zijn de Engelse standaardnamen. Kies je een andere taal, dan staan dezelfde items in die taal op dezelfde plek.</p>
+  <div class="grid">
+    <div class="card"><h3>Machine</h3>
+      <p>Start, Stop, Reset.<br><b>Log</b>: opent het logvenster (rood bij fouten, ook de titel &ldquo;Machine&rdquo; kleurt dan rood).<br><b>Paste text</b> (<kbd>Ctrl</kbd>+<kbd>V</kbd>): tekst van het klembord in de DAI typen.</p></div>
+    <div class="card"><h3>Cassette</h3>
+      <p>Load (WAV of DAI), Rewind, Save (WAV of DAI). Opslaan is pas mogelijk nadat de DAI iets op cassette heeft gezet en de motor stilstaat.</p></div>
+    <div class="card"><h3>Disk</h3>
+      <p>&ldquo;Disk drive connected&rdquo;, en per drive (0 en 1): <b>Load disk n (HFE)</b> en <b>Eject disk n</b>.</p></div>
+    <div class="card"><h3>SD-DOS</h3>
+      <p>&ldquo;SD-DOS connected&rdquo;, SD-kaart (map) kiezen en SD-kaart (map) openen.</p></div>
+    <div class="card"><h3>Options</h3>
+      <p><b>Fast loading</b>, <b>CPU</b> (1x tot 25x), <b>AM9511</b>, <b>Firmware</b>, DAI-, disk- en cassettegeluid, <b>Keyboard</b>, <b>Language</b> en onderaan <b>ROMs</b>.</p></div>
+    <div class="card"><h3>About</h3>
+      <p>Korte uitleg over het ontstaan van de applicatie.</p></div>
+  </div>
+  <div class="callout"><b class="t">Onthouden tussen sessies</b>De emulator bewaart in <code>settings.ini</code> (Windows: <code>%APPDATA%\DAI.Emulator</code>) onder meer de firmwarekeuze, de schakelaars voor diskdrive, SD-DOS en AM9511, de diskimages in de drives, de SD-map, de taal en het toetsenbord. De CPU-snelheid wordt <b>niet</b> bewaard: die staat bij elke start op 1x.</div>
+</section>
+
+<section id="cassette">
+  <h2><span class="n">05</span>Cassettes laden en opslaan</h2>
+  <p>De DAI bewaarde programma's op cassette. De emulator speelt het cassettesignaal na, dus je gebruikt dezelfde commando's als vroeger:</p>
+  <ol class="steps">
+    <li>Kies <b>Cassette &gt; Load</b> en open een WAV- of <code>.dai</code>-bestand.</li>
+    <li>Typ in de DAI <code>LOAD</code> en druk op de spatiebalk (zoals de statusregel zegt). Daarna <code>RUN</code>.</li>
+    <li>Zet <b>Fast loading</b> aan om niet te hoeven wachten: de emulator draait zo snel mogelijk zolang de cassettemotor loopt (geen cassettegeluid in die modus).</li>
+  </ol>
+  <h3>Bestandstypes</h3>
+  <ul>
+    <li><b>WAV</b>: ook digitalisaties van echte, rommelige banden. Het signaal wordt eerst opgeschoond (gelijkspanning en ruis weg, de juiste polariteit automatisch) en daarna opnieuw getimed naar de exacte DAI-cycli.</li>
+    <li><b>.dai</b>: de bytes van een opname. Ze worden omgezet naar het cassettesignaal.</li>
+    <li><b>Tekstlistings</b>: bevat een .dai- of WAV-bestand alleen tekst (een BASIC-listing zonder programmakop, zoals sommige oude spelletjes), dan herkent de emulator dat en plakt hij de tekst rechtstreeks in de DAI, bijna instant. Dat kan alleen als de DAI draait en er geen <code>LOAD</code> bezig is.</li>
+    <li><b>Opslaan</b>: typ <code>SAVE</code> in de DAI, laat de opname eindigen, en kies dan Cassette &gt; Save. Een opgeslagen WAV laadt later weer in.</li>
+  </ul>
+  <div class="callout"><b class="t">Tekst plakken</b>Met <kbd>Ctrl</kbd>+<kbd>V</kbd> gaat de tekst van het klembord rechtstreeks in het toetsenbordbuffer van de DAI-firmware, zoals de toetsenbordroutine dat zelf zou doen. Een listing van enkele KB staat dan in een halve seconde in het geheugen. Tekens die de DAI niet heeft, worden overgeslagen.</div>
+</section>
+
+<section id="disk">
+  <h2><span class="n">06</span>Diskdrive en schijven</h2>
+  <p>De disk-unit van de DAI draait zijn eigen firmware (8085 met WD279x-controller); de emulator laat die originele firmware echt lopen. Ondersteund zijn <b>160K-schijven (FM)</b> en <b>640K-schijven (MFM)</b> als <b>HFE-image</b>.</p>
+  <h3>Opstarten van diskette</h3>
+  <ol class="steps">
+    <li>Laad de disk-firmware (automatisch uit de map <code>ROMs</code> of via Options &gt; ROMs).</li>
+    <li>Laad een image met <b>Disk &gt; Load disk 0 (HFE)</b>.</li>
+    <li>Vink <b>Disk drive connected</b> aan.</li>
+    <li>Klik op <b>Reset</b> (of Stop en Start). De DAI start van de diskette op.</li>
+  </ol>
+  <ul>
+    <li>Gebruik voor 160K- en 640K-images de <b>4 KB-firmware</b>. De 8 KB-firmware (SDOS 3.0, bedoeld voor het 320K-model) zoekt een bestand <code>$BOOT</code> en is niet getest.</li>
+    <li>Wijzigingen aan een diskette worden bij afsluiten of uitwerpen bewaard; het origineel blijft als <code>.bak</code> bestaan.</li>
+    <li>Een commando op een lege drive (bijvoorbeeld <code>DIR 1</code> zonder diskette) laat DOS een fout melden in plaats van te blijven hangen. Alleen opstarten met &ldquo;Disk drive connected&rdquo; <i>zonder</i> diskette in drive 0 laat de DAI wachten, met een foutgeluid en een snel rood knipperende led als signaal.</li>
+    <li>Diskettegeluid (kopstappen en sectoren) zet je aan of uit onder Options.</li>
+  </ul>
+  <div class="callout warn"><b class="t">Niet getest</b>Schrijven en formatteren van MFM-schijven is niet getest. Maak een kopie van een belangrijke image voor je eraan werkt.</div>
+</section>
+
+<section id="sd">
+  <h2><span class="n">07</span>SD-DOS: een SD-kaart voor de X-bus</h2>
+  <p>SD-DOS is een zelfbouwkaart met een Arduino en SD-kaart die op de X-bus van de DAI past (project op GitHub: <a href="https://github.com/pit-le-rouge/DAI-SD-DOS">DAI-SD-DOS</a>). In de emulator is de Arduino nagebootst volgens zijn sketch, samen met de 2 KB-ROM op <code>F000</code>.</p>
+  <ul>
+    <li>De &ldquo;SD-kaart&rdquo; is een gewone <b>map</b> op je computer (standaard <code>SD-kaart</code> naast het programma). Er zijn dus geen schijfimages nodig.</li>
+    <li>Bestanden heten <code>NAAM.BAS</code> (BASIC), <code>NAAM.BIN</code> (machinecode) en <code>NAAM.TAB</code>.</li>
+    <li>Commando's: <code>LOAD</code>/<code>SAVE</code> (met of zonder naam, <code>AUTOn</code>), <code>DIR</code>, <code>COPY</code>, <code>RENAME</code>, <code>DELETE</code>, <code>INDXAUTO</code>, <code>ABOUTDOS</code>. <code>R</code>/<code>W</code> werken met <code>.BIN</code>, <code>LOAD</code>/<code>SAVE</code> met <code>.BAS</code>, <code>LOADA</code>/<code>SAVEA</code> met <code>.TAB</code>.</li>
+    <li>Een <code>.BIN</code>-programma start je bijvoorbeeld met <code>UT</code> en daarna <code>R "NAAM"</code>.</li>
+  </ul>
+  <h3>Aansluiten</h3>
+  <ol class="steps">
+    <li>De SD-DOS-ROM zit al in de map <code>ROMs</code> (naam met <code>sd-dos</code> of <code>sd_dos</code>) en wordt automatisch gevonden. Een andere versie laad je via <b>Options &gt; ROMs &gt; Load SD-DOS ROM</b>.</li>
+    <li>Vink <b>SD-DOS connected</b> aan en klik op <b>Reset</b>.</li>
+    <li>Leg bestanden in de SD-map. Gebruik <b>SD-DOS &gt; Open SD card (folder)</b> om die te openen.</li>
+  </ol>
+  <div class="callout stop"><b class="t">Diskdrive en SD-DOS sluiten elkaar uit</b>Op de X-bus past maar één opslagmethode tegelijk, net als in een echte DAI. Zet je de ene aan, dan gaat de andere automatisch uit.</div>
+  <div class="callout"><b class="t">Tekstbestanden</b>Echte SD-DOS leest geen platte tekstlistings, alleen BASIC in getokeniseerde vorm. Open zo'n listing eerst met <b>Cassette &gt; Load</b> (of plak hem) en bewaar hem dan in de DAI met <code>SAVE "NAAM"</code>. De Memocom-kaart is niet nagebouwd.</div>
+</section>
+
+<section id="toetsenbord">
+  <h2><span class="n">08</span>Toetsenbord en taal</h2>
+  <p>Het toetsenbord van de DAI lijkt niet op dat van een moderne pc. Onder <b>Options &gt; Keyboard</b> zijn er twee keuzes:</p>
+  <div class="grid">
+    <div class="card"><h3>Automatic <span class="muted">(standaard)</span></h3>
+      <p>Een toets geeft het teken dat erop staat, in de indeling van jouw pc: Belgisch of Frans AZERTY, QWERTY of QWERTZ. De emulator zoekt dat teken op de DAI en drukt de juiste DAI-toets in, met de DAI-shift waar nodig.</p></div>
+    <div class="card"><h3>DAI</h3>
+      <p>De toetsen liggen vast op hun plaats zoals op het DAI-toetsenbord (QWERTY-posities), zoals in de eerste versies.</p></div>
+  </div>
+  <h3>Wat je moet weten in de automatische stand</h3>
+  <ul>
+    <li><b>Hoofd- en kleine letters:</b> net als op de echte DAI geven letters hoofdletters zonder <kbd>Shift</kbd> en kleine letters met <kbd>Shift</kbd>. Caps Lock wordt genegeerd.</li>
+    <li><b>Ontbrekende tekens:</b> de DAI kent niet alle pc-tekens. <code>@ # { } | \ €</code> en letters met accent doen niets.</li>
+    <li><b>Cijfers op AZERTY:</b> de cijfertoetsen geven zonder Shift een accent of ander teken, dus voor een cijfer houd je <kbd>Shift</kbd> ingedrukt, zoals overal op AZERTY.</li>
+    <li>Enter, de pijltjes, Tab, Esc, Ctrl, Insert en Delete werken gewoon.</li>
+  </ul>
+  <h3>Taal</h3>
+  <p>Menu's, knoppen, tooltips, de statusregel, het logvenster en de bestandsdialogen bestaan in <b>Engels</b> (standaard), <b>Nederlands</b> en <b>Frans</b>. Je wisselt onder <b>Options &gt; Language / Taal / Langue</b>. De wijziging is meteen zichtbaar, ook in oude regels van het logvenster, en wordt bewaard.</p>
+</section>
+
+<section id="leds">
+  <h2><span class="n">09</span>De led's onderaan</h2>
+  <p>Rechtsonder staan vier led's: <b>Cassette</b>, <b>Disk 0</b>, <b>Disk 1</b> en <b>SD-DOS</b>.</p>
+  <table>
+    <tr><th>Weergave</th><th>Betekenis</th></tr>
+    <tr><td><span class="led"></span>Grijs</td><td>Rust.</td></tr>
+    <tr><td><span class="led g"></span>Groen, flikkerend</td><td>Er wordt gelezen of geschreven (cassette, diskette of SD-kaart).</td></tr>
+    <tr><td><span class="led a"></span>Amberkleurige rand</td><td>Het toestel is nog <i>bezig</i>, ook als de led zelf even uit is: de cassettemotor draait, de drive was net nog actief (5 seconden na de laatste activiteit) of de SD-kaart voert een commando uit. Handig bij lange laadtijden met pauzes: zolang de rand er is, niet ingrijpen.</td></tr>
+    <tr><td><span class="led r"></span>Snel rood (Disk 0)</td><td>De DAI is opgestart met &ldquo;Disk drive connected&rdquo; maar zonder diskette in drive 0.</td></tr>
+  </table>
+</section>
+
+<section id="valkuilen">
+  <h2><span class="n">10</span>Waar je op moet letten</h2>
+  <div class="grid">
+    <div class="card"><h3>Geen ROM, geen start</h3><p>Ontbreken de ROM-set en de tekenset (bijvoorbeeld omdat de map <code>ROMs</code> verwijderd of verplaatst is), dan blijft de emulator op de melding &ldquo;Laad de ROM-set en de tekenset&rdquo;. Kijk in het log (Machine &gt; Log) welke ROM herkend werd.</p></div>
+    <div class="card"><h3>Hardware wijzigen = resetten</h3><p>AM9511, diskdrive en SD-DOS pas je aan en daarna reset je. Zie <a href="#reset">de tabel</a>.</p></div>
+    <div class="card"><h3>Stop is uitzetten</h3><p>Na Stop is je programma weg. Bewaar eerst met <code>SAVE</code> op cassette, diskette of SD-DOS.</p></div>
+    <div class="card"><h3>Snel is stil</h3><p>Boven 1x CPU-snelheid, en met Fast loading, is er geen geluid. De snelheid staat bij elke start weer op 1x.</p></div>
+    <div class="card"><h3>Eén opslagkaart tegelijk</h3><p>Diskdrive of SD-DOS, nooit beide. De tweede wordt automatisch losgekoppeld.</p></div>
+    <div class="card"><h3>Raw ROM-bestanden</h3><p>Een opgeslagen webpagina is geen ROM. Controleer de grootte van het bestand.</p></div>
+    <div class="card"><h3>Een rode &ldquo;Machine&rdquo;</h3><p>Betekent dat het log een fout bevat. Open Machine &gt; Log: de meldingen staan in gewone taal.</p></div>
+    <div class="card"><h3>Niet alles is getest</h3><p>De 8 KB disk-firmware en het schrijven of formatteren van MFM-schijven zijn niet getest.</p></div>
+  </div>
+</section>
+
+<section id="gemaakt">
+  <h2><span class="n">11</span>Hoe deze emulator gemaakt werd</h2>
+  <p>De applicatie is <b>volledig met AI gegenereerd</b>. De maker gaf de opdrachten, probeerde elke versie uit in Visual Studio en meldde wat er niet klopte. De referentie was de MAME-driver van de DAI (<code>src/mame/dai</code>).</p>
+
+  <div class="timeline">
+    <div class="item"><b>Begin met Copilot.</b> Het project startte als een emulator in Visual Studio, opgezet met Copilot.</div>
+    <div class="item"><b>Verder met Claude.</b> Daarna werd het werk voortgezet met Claude van Anthropic, in een lange reeks korte stappen: eerst opstarten, video en toetsenbord, dan cassette, geluid, diskdrives en de rest.</div>
+    <div class="item"><b>Elke wijziging, een nieuwe versie.</b> Elke aanpassing leverde een nieuwe map op (0.80 &hellip; 1.20) die de maker testte. Foutmeldingen, logbestanden en schermafbeeldingen gingen terug naar de AI, die de volgende versie maakte.</div>
+  </div>
+
+  <h3>Hoe het gebouwd is</h3>
+  <table>
+    <tr><th>Onderdeel</th><th>Wat het doet</th></tr>
+    <tr><td><code>DAI.Emulator.Core</code></td><td>De emulator zelf, los van de gebruikersinterface: Intel 8080A, geheugen en bus, 8255, 8253, TMS5501, video, cassette, diskunit met WD279x-controller en 8085, AM9511, SD-DOS-kaart, ROM-herkenning en vertalingen.</td></tr>
+    <tr><td><code>DAI.Emulator.Desktop</code></td><td>Het Avalonia-venster met menu's, led's, geluid (OpenAL, met <code>winmm</code> als alternatief op Windows) en het logvenster.</td></tr>
+    <tr><td><code>DAI.Emulator.Tests</code></td><td>xUnit-tests van de Core, onder meer voor ROM-laders, WAV- en tapeverwerking, SD-DOS, het toetsenbord en de vertalingen.</td></tr>
+  </table>
+
+  <h3>Hoe de AI het controleerde</h3>
+  <ul>
+    <li><b>Een testharnas zonder venster</b> startte de volledige emulator, typte toetsen, laadde cassettes, diskimages en de SD-DOS-ROM en maakte schermafbeeldingen, zodat veel fouten al gevonden werden voor een versie bij de maker aankwam.</li>
+    <li><b>Wat de AI niet kon:</b> het Avalonia-venster zelf bouwen of bekijken. De vensterlaag werd daarom alleen op syntaxfouten gecontroleerd; echte tests deed de maker in Visual Studio.</li>
+    <li><b>Een logvenster als diagnose.</b> Veel problemen (een verkeerde ROM, een hangende SD-kaart) werden opgelost doordat de maker de logregels naar de AI doorstuurde.</li>
+    <li>De firmware van de DAI zelf is niet aangepast: de emulator laat de originele ROM's draaien.</li>
+    <li><b>Licentie en bronnen:</b> de code is van nul af in C# geschreven en valt onder de <b>MIT-licentie</b>. De MAME-driver van de DAI is alleen als naslag voor het gedrag van de hardware gebruikt; er zijn geen MAME-bronbestanden opgenomen. De licentie geldt niet voor de ROM's (zie <code>NOTICE.txt</code>).</li>
+  </ul>
+
+  <div class="callout"><b class="t">Eerlijk over de AI</b>De AI maakt fouten. Dat blijkt uit de lijst bugs die onderweg opdoken en werden opgelost, zoals een SD-kaart die vastliep op de lijst van bestanden of opgeslagen WAV's die in omgekeerde polariteit terugkwamen. Meld wat je tegenkomt, liefst met het log erbij.</div>
+</section>
+
+<section id="bouwen">
+  <h2><span class="n">12</span>Bouwen en testen</h2>
+<pre><code>dotnet run  --project src/DAI.Emulator.Desktop/DAI.Emulator.Desktop.csproj
+dotnet test tests/DAI.Emulator.Tests/DAI.Emulator.Tests.csproj</code></pre>
+  <p class="muted">Vereist: de .NET 10 SDK. De map <code>ROMs</code> en de map <code>SD-kaart</code> staan naast het programma. Het versienummer komt uit <code>&lt;Version&gt;</code> in het csproj-bestand en staat in de titelbalk.</p>
+</section>
+
+</div></main>
+
+<footer>
+  DAI Emulator · gegenereerd met AI (Copilot en Claude) · broncode onder de MIT-licentie · alle meegeleverde ROM's, ook die van SD-DOS, zijn gebruikt met toestemming van hun rechthebbenden; ROM's en software van de DAI blijven hun eigendom.
+</footer>
+
+</body>
+</html>

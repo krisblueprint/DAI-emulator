@@ -1,0 +1,356 @@
+using System.Text.RegularExpressions;
+
+namespace DAI.Emulator.Core;
+
+public enum DaiLanguage { English, Dutch, French }
+
+/// <summary>The texts of the application. The program text itself is written in Dutch; <see cref="Tr"/> turns such a Dutch text into the
+/// chosen language. A text with {0}, {1} ... stands for a message with variable parts (names, numbers): they are kept and translated in turn.
+/// Dutch is the key, so an untranslated text simply stays Dutch.</summary>
+public static class DaiText
+{
+    private static DaiLanguage language = DaiLanguage.English;
+    public static event Action? LanguageChanged;
+    public static DaiLanguage Language
+    {
+        get => language;
+        set { if (language == value) return; language = value; LanguageChanged?.Invoke(); }
+    }
+
+    public static string Code(DaiLanguage l) => l switch { DaiLanguage.Dutch => "nl", DaiLanguage.French => "fr", _ => "en" };
+    public static DaiLanguage FromCode(string? code) => code?.Trim().ToLowerInvariant() switch { "nl" => DaiLanguage.Dutch, "fr" => DaiLanguage.French, _ => DaiLanguage.English };
+
+    private sealed record Entry(string Dutch, string English, string French);
+    private sealed record Pattern(Regex Rx, Entry Entry, int Weight);
+
+    private static readonly Dictionary<string, Entry> exact = new();
+    private static readonly List<Pattern> patterns = new();
+
+    private static void E(string nl, string en, string fr)
+    {
+        var entry = new Entry(nl, en, fr);
+        if (!nl.Contains('{')) { exact[nl] = entry; return; }
+        var rx = "^" + Regex.Replace(Regex.Escape(nl), @"\\\{(\d)\}", m => $"(?<g{m.Groups[1].Value}>.*?)") + "$";
+        patterns.Add(new Pattern(new Regex(rx, RegexOptions.Singleline | RegexOptions.CultureInvariant), entry, Regex.Replace(nl, @"\{\d\}", "").Length));
+    }
+
+    /// <summary>Translates a Dutch source text into the current language.</summary>
+    public static string Tr(string nl) => Tr(nl, language);
+
+    public static string Tr(string nl, DaiLanguage target)
+    {
+        if (string.IsNullOrEmpty(nl) || target == DaiLanguage.Dutch) return nl;
+        EnsureLoaded();
+        if (exact.TryGetValue(nl, out var e)) return target == DaiLanguage.English ? e.English : e.French;
+        foreach (var p in patterns)
+        {
+            var m = p.Rx.Match(nl);
+            if (!m.Success) continue;
+            string template = target == DaiLanguage.English ? p.Entry.English : p.Entry.French;
+            return Regex.Replace(template, @"\{(\d)\}", g => Tr(m.Groups["g" + g.Groups[1].Value].Value, target));
+        }
+        // several parts ("a; b") or several sentences: translate each one
+        int semi = nl.IndexOf("; ", StringComparison.Ordinal);
+        if (semi > 0 && semi < nl.Length - 2)
+        {
+            string a = nl[..semi], b = nl[(semi + 2)..];
+            string ta = Tr(a, target), tb = Tr(b, target);
+            if (ta != a || tb != b) return ta + "; " + tb;
+        }
+        int cut = nl.IndexOf(". ", StringComparison.Ordinal);
+        if (cut > 0 && cut < nl.Length - 2)
+        {
+            string a = nl[..(cut + 1)], b = nl[(cut + 2)..];
+            string ta = Tr(a, target), tb = Tr(b, target);
+            if (ta != a || tb != b) return ta + " " + tb;
+        }
+        return nl;
+    }
+
+    public static string Format(string nl, params object[] args) => Tr(string.Format(nl, args));
+
+    private static bool loaded;
+    private static void EnsureLoaded()
+    {
+        if (loaded) return;
+        loaded = true;
+        Load();
+        patterns.Sort((a, b) => b.Weight.CompareTo(a.Weight));
+    }
+
+    /// <summary>All Dutch source texts that have a translation (for the check that no text was forgotten).</summary>
+    public static IEnumerable<string> Keys() { EnsureLoaded(); return exact.Keys.Concat(patterns.Select(p => p.Entry.Dutch)); }
+
+    private static void Load()
+    {
+        // ---- menus, buttons, LEDs ----
+        E("Start", "Start", "Démarrer");
+        E("Stop", "Stop", "Arrêter");
+        E("Reset", "Reset", "Réinitialiser");
+        E("Machine", "Machine", "Machine");
+        E("Cassette", "Cassette", "Cassette");
+        E("Disk", "Disk", "Disque");
+        E("Disk {0}", "Disk {0}", "Disque {0}");
+        E("SD-DOS", "SD-DOS", "SD-DOS");
+        E("Opties", "Options", "Options");
+        E("CPU", "CPU", "CPU");
+        E("ROM's", "ROMs", "ROM");
+        E("Log", "Log", "Journal");
+        E("Taal", "Language", "Langue");
+        E("CRT-rasterlijnen", "CRT scan lines", "Lignes de balayage CRT");
+        E("Toont de donkere lijnen tussen de beeldlijnen van een beeldbuis. Alleen het uiterlijk verandert.", "Shows the dark lines between the picture lines of a picture tube. Only the looks change.", "Affiche les lignes sombres entre les lignes d'image d'un tube cathodique. Seul l'aspect change.");
+        E("Over", "About", "À propos");
+        E("Sluiten", "Close", "Fermer");
+        E("Gebruiksaanwijzing", "User guide", "Mode d'emploi");
+        E("Gebruiksaanwijzing niet gevonden in de map about: {0}", "User guide not found in the about folder: {0}", "Mode d'emploi introuvable dans le dossier about : {0}");
+        E("Gebruiksaanwijzing niet geopend: {0}", "User guide not opened: {0}", "Mode d'emploi non ouvert : {0}");
+        E("Over DAI Emulator", "About DAI Emulator", "À propos de DAI Emulator");
+        E("Een emulator van de DAI Personal Computer (1978), de Belgische thuiscomputer met Intel 8080A.", "An emulator of the DAI Personal Computer (1978), the Belgian home computer with the Intel 8080A.", "Un émulateur du DAI Personal Computer (1978), l'ordinateur personnel belge à base d'Intel 8080A.");
+        E("Deze applicatie is volledig met AI gegenereerd. Het project is begonnen met Copilot en daarna voortgezet met Claude van Anthropic.", "This application was generated entirely with AI. The project was started with Copilot and then continued with Claude from Anthropic.", "Cette application a été entièrement générée par IA. Le projet a débuté avec Copilot puis s'est poursuivi avec Claude d'Anthropic.");
+        E("Automatisch", "Automatic", "Automatique");
+        E("DAI", "DAI", "DAI");
+        E("Automatisch: de toets geeft het teken dat erop staat, ongeacht de indeling van je toetsenbord (AZERTY, QWERTY, QWERTZ ...). DAI: de toetsen liggen vast zoals op het DAI-toetsenbord (QWERTY-plaats).",
+          "Automatic: a key gives the character printed on it, whatever your keyboard layout (AZERTY, QWERTY, QWERTZ ...). DAI: the keys are fixed as on the DAI keyboard (QWERTY positions).",
+          "Automatique : une touche donne le caractère qui y est imprimé, quelle que soit la disposition de votre clavier (AZERTY, QWERTY, QWERTZ ...). DAI : les touches sont fixes comme sur le clavier du DAI (positions QWERTY).");
+        E("Firmware", "Firmware", "Firmware");
+        E("(handmatig)", "(manual)", "(manuel)");
+        E("Tekst plakken (Ctrl+V)", "Paste text (Ctrl+V)", "Coller du texte (Ctrl+V)");
+        E("Laden (WAV of DAI)...", "Load (WAV or DAI)...", "Charger (WAV ou DAI)...");
+        E("Terugspoelen", "Rewind", "Rembobiner");
+        E("Opslaan (WAV of DAI)...", "Save (WAV or DAI)...", "Enregistrer (WAV ou DAI)...");
+        E("Beschikbaar zodra de DAI iets op cassette heeft opgenomen (SAVE) en de cassettemotor stilstaat.",
+          "Available as soon as the DAI has recorded something on cassette (SAVE) and the cassette motor has stopped.",
+          "Disponible dès que le DAI a enregistré quelque chose sur cassette (SAVE) et que le moteur de la cassette est arrêté.");
+        E("Diskdrive aangesloten", "Disk drive connected", "Lecteur de disquettes connecté");
+        E("Schakelaar voor de diskdrive. Klik daarna op Reset (of Stop en Start) om opnieuw op te starten.",
+          "Switch for the disk drive. Then click Reset (or Stop and Start) to restart.",
+          "Interrupteur du lecteur de disquettes. Cliquez ensuite sur Réinitialiser (ou Arrêter puis Démarrer) pour redémarrer.");
+        E("Disk {0} laden (HFE)...", "Load disk {0} (HFE)...", "Charger le disque {0} (HFE)...");
+        E("Disk {0} uitwerpen", "Eject disk {0}", "Éjecter le disque {0}");
+        E("SD-DOS aangesloten", "SD-DOS connected", "SD-DOS connecté");
+        E("SD-kaartinterface op de X-bus (Arduino + SD-DOS-ROM op F000). Kan niet tegelijk met de diskdrive. Klik daarna op Reset om opnieuw op te starten.",
+          "SD card interface on the X-bus (Arduino + SD-DOS ROM at F000). Cannot be used together with the disk drive. Then click Reset to restart.",
+          "Interface carte SD sur le bus X (Arduino + ROM SD-DOS en F000). Ne peut pas être utilisée avec le lecteur de disquettes. Cliquez ensuite sur Réinitialiser pour redémarrer.");
+        E("SD-kaart (map) kiezen...", "Choose SD card (folder)...", "Choisir la carte SD (dossier)...");
+        E("SD-kaart (map) openen", "Open SD card (folder)", "Ouvrir la carte SD (dossier)");
+        E("Snel laden (cassette en disk)", "Fast loading (cassette and disk)", "Chargement rapide (cassette et disque)");
+        E("Laat de emulator zo snel mogelijk draaien zolang de cassettemotor loopt of de diskdrive bezig is.",
+          "Runs the emulator as fast as possible while the cassette motor runs or the disk drive is busy.",
+          "Fait tourner l'émulateur le plus vite possible tant que le moteur de la cassette tourne ou que le lecteur est occupé.");
+        E("AM9511 rekenprocessor", "AM9511 maths processor", "Processeur arithmétique AM9511");
+        E("De optionele AM9511 rekenchip (FB00-FB03). BASIC gebruikt hem voor kommagetallen. Klik daarna op Reset om opnieuw op te starten.",
+          "The optional AM9511 maths chip (FB00-FB03). BASIC uses it for floating point numbers. Then click Reset to restart.",
+          "La puce arithmétique optionnelle AM9511 (FB00-FB03). BASIC l'utilise pour les nombres à virgule. Cliquez ensuite sur Réinitialiser pour redémarrer.");
+        E("DAI-geluid", "DAI sound", "Son du DAI");
+        E("Het geluid van de DAI zelf (SOUND, piepjes). Het cassettegeluid heeft voorrang tijdens het laden.",
+          "The sound of the DAI itself (SOUND, beeps). Cassette sound takes priority while loading.",
+          "Le son du DAI lui-même (SOUND, bips). Le son de la cassette est prioritaire pendant le chargement.");
+        E("Diskettegeluid", "Disk sound", "Son des disquettes");
+        E("Het getik van de diskdrive tijdens het laden: kopstappen en sectoren (gesynthetiseerd, zonder motorgeluid).",
+          "The clicking of the disk drive while loading: head steps and sectors (synthesised, without motor noise).",
+          "Le cliquetis du lecteur pendant le chargement : pas de tête et secteurs (synthétisé, sans bruit de moteur).");
+        E("Cassettegeluid", "Cassette sound", "Son de la cassette");
+        E("Speelt het cassettesignaal af tijdens het laden (niet bij snel laden).",
+          "Plays the cassette signal while loading (not with fast loading).",
+          "Joue le signal de la cassette pendant le chargement (pas en chargement rapide).");
+        E("Laad ROM-set (BIN/HEX)...", "Load ROM set (BIN/HEX)...", "Charger le jeu de ROM (BIN/HEX)...");
+        E("Laad tekenset...", "Load character set...", "Charger le jeu de caractères...");
+        E("Laad disk-firmware...", "Load disk firmware...", "Charger le firmware du lecteur...");
+        E("Laad SD-DOS-ROM...", "Load SD-DOS ROM...", "Charger la ROM SD-DOS...");
+        E("1x (standaard)", "1x (standard)", "1x (standard)");
+        E("Details (elke sector/stap)", "Details (every sector/step)", "Détails (chaque secteur/pas)");
+        E("Automatisch scrollen", "Scroll automatically", "Défilement automatique");
+        E("Wissen", "Clear", "Effacer");
+        E("Kopieer alles", "Copy all", "Tout copier");
+        E("DAI Emulator - Log", "DAI Emulator - Log", "DAI Emulator - Journal");
+        E("FOUT ", "ERROR", "ERREUR");
+        E("LET OP", "WARN ", "ATTN ");
+        E("Alles in orde.", "All is well.", "Tout est en ordre.");
+        E("{0} fout(en), {1} waarschuwing(en)", "{0} error(s), {1} warning(s)", "{0} erreur(s), {1} avertissement(s)");
+
+        // ---- file dialogs ----
+        E("Selecteer de drie ROM-bestanden (volgorde maakt niet uit; BIN of Intel HEX)", "Select the three ROM files (any order; BIN or Intel HEX)", "Sélectionnez les trois fichiers ROM (ordre indifférent ; BIN ou Intel HEX)");
+        E("Kies een cassette-opname (WAV of DAI)", "Choose a cassette recording (WAV or DAI)", "Choisissez un enregistrement de cassette (WAV ou DAI)");
+        E("Cassette (WAV, DAI)", "Cassette (WAV, DAI)", "Cassette (WAV, DAI)");
+        E("Geluidsbestand (WAV)", "Sound file (WAV)", "Fichier son (WAV)");
+        E("DAI-tapebestand (DAI)", "DAI tape file (DAI)", "Fichier de bande DAI (DAI)");
+        E("Cassette opslaan", "Save cassette", "Enregistrer la cassette");
+        E("Selecteer de tekenset-ROM (BIN of Intel HEX)", "Select the character set ROM (BIN or Intel HEX)", "Sélectionnez la ROM du jeu de caractères (BIN ou Intel HEX)");
+        E("Kies de SD-DOS-ROM (EPROM van 2 KB, of een image van 64 KB met de code op F000)", "Choose the SD-DOS ROM (2 KB EPROM, or a 64 KB image with the code at F000)", "Choisissez la ROM SD-DOS (EPROM de 2 Ko, ou image de 64 Ko avec le code en F000)");
+        E("Kies de map die als SD-kaart dient (bestanden NAAM.BAS, NAAM.BIN, NAAM.TAB)", "Choose the folder that serves as the SD card (files NAME.BAS, NAME.BIN, NAME.TAB)", "Choisissez le dossier qui sert de carte SD (fichiers NOM.BAS, NOM.BIN, NOM.TAB)");
+        E("Kies de firmware-ROM van de diskdrive (4 KB of 8 KB)", "Choose the disk drive firmware ROM (4 KB or 8 KB)", "Choisissez la ROM du firmware du lecteur (4 Ko ou 8 Ko)");
+        E("Kies een diskimage voor drive {0} (HFE)", "Choose a disk image for drive {0} (HFE)", "Choisissez une image de disque pour le lecteur {0} (HFE)");
+        E("HFE-diskimage", "HFE disk image", "Image de disque HFE");
+
+        // ---- status line ----
+        E("Gestopt. Klik op Start om opnieuw op te starten.", "Stopped. Click Start to restart.", "Arrêté. Cliquez sur Démarrer pour redémarrer.");
+        E("Laad eerst de ROM's.", "Load the ROMs first.", "Chargez d'abord les ROM.");
+        E("Machine gereset. Klik op Start om op te starten.", "Machine reset. Click Start to start.", "Machine réinitialisée. Cliquez sur Démarrer pour démarrer.");
+        E("Cassette teruggespoeld.", "Cassette rewound.", "Cassette rembobinée.");
+        E("AM9511 aangesloten. Klik op Reset om op te starten.", "AM9511 connected. Click Reset to restart.", "AM9511 connecté. Cliquez sur Réinitialiser pour redémarrer.");
+        E("AM9511 losgekoppeld. Klik op Reset om op te starten.", "AM9511 disconnected. Click Reset to restart.", "AM9511 déconnecté. Cliquez sur Réinitialiser pour redémarrer.");
+        E("Laad eerst de disk-firmware.", "Load the disk firmware first.", "Chargez d'abord le firmware du lecteur.");
+        E("Diskdrive aangesloten. Klik op Reset om op te starten.", "Disk drive connected. Click Reset to restart.", "Lecteur de disquettes connecté. Cliquez sur Réinitialiser pour redémarrer.");
+        E("Diskdrive losgekoppeld. Klik op Reset om op te starten.", "Disk drive disconnected. Click Reset to restart.", "Lecteur de disquettes déconnecté. Cliquez sur Réinitialiser pour redémarrer.");
+        E("Geen SD-DOS-ROM gevonden in de map ROMs. Laad hem via het menu ROM's > Laad SD-DOS-ROM...", "No SD-DOS ROM found in the ROMs folder. Load it with the menu ROMs > Load SD-DOS ROM...", "Aucune ROM SD-DOS trouvée dans le dossier ROMs. Chargez-la via le menu ROM > Charger la ROM SD-DOS...");
+        E("Geen SD-DOS-ROM gevonden (gezocht in: {0})", "No SD-DOS ROM found (searched in: {0})", "Aucune ROM SD-DOS trouvée (recherche dans : {0})");
+        E("SD-DOS aangesloten (kaart = map {0}). Klik op Reset om op te starten.", "SD-DOS connected (card = folder {0}). Click Reset to restart.", "SD-DOS connecté (carte = dossier {0}). Cliquez sur Réinitialiser pour redémarrer.");
+        E("SD-DOS losgekoppeld. Klik op Reset om op te starten.", "SD-DOS disconnected. Click Reset to restart.", "SD-DOS déconnecté. Cliquez sur Réinitialiser pour redémarrer.");
+        E("Laad de ROM-set en de tekenset.", "Load the ROM set and the character set.", "Chargez le jeu de ROM et le jeu de caractères.");
+        E("Emulator loopt.", "Emulator running.", "Émulateur en marche.");
+        E("Map ROMs niet gelezen: {0}", "ROMs folder not read: {0}", "Dossier ROMs non lu : {0}");
+        E("Map ROMs: {0}", "ROMs folder: {0}", "Dossier ROMs : {0}");
+        E("Firmware niet geladen: {0}", "Firmware not loaded: {0}", "Firmware non chargé : {0}");
+        E("Selecteer precies drie ROM-bestanden (je koos er {0}).", "Select exactly three ROM files (you chose {0}).", "Sélectionnez exactement trois fichiers ROM (vous en avez choisi {0}).");
+        E("ROM-set niet geladen: {0}", "ROM set not loaded: {0}", "Jeu de ROM non chargé : {0}");
+        E("ROM's worden herkend...", "Recognising the ROMs...", "Reconnaissance des ROM...");
+        E("ROM-set geladen en herkend: {0} = vast deel (IC73), {1} = bank 0/1 (IC71), {2} = bank 2/3 (IC72). SHA256: {3}",
+          "ROM set loaded and recognised: {0} = fixed part (IC73), {1} = bank 0/1 (IC71), {2} = bank 2/3 (IC72). SHA256: {3}",
+          "Jeu de ROM chargé et reconnu : {0} = partie fixe (IC73), {1} = banque 0/1 (IC71), {2} = banque 2/3 (IC72). SHA256 : {3}");
+        E("WAARSCHUWING: met geen enkele volgorde start de DAI op, de ROM's staan in de gekozen volgorde. {0} = vast deel (IC73), {1} = bank 0/1 (IC71), {2} = bank 2/3 (IC72). SHA256: {3}",
+          "WARNING: the DAI does not start with any order; the ROMs are in the chosen order. {0} = fixed part (IC73), {1} = bank 0/1 (IC71), {2} = bank 2/3 (IC72). SHA256: {3}",
+          "ATTENTION : le DAI ne démarre avec aucun ordre ; les ROM sont dans l'ordre choisi. {0} = partie fixe (IC73), {1} = banque 0/1 (IC71), {2} = banque 2/3 (IC72). SHA256 : {3}");
+        E("CPU-snelheid: 1x (standaard).", "CPU speed: 1x (standard).", "Vitesse du CPU : 1x (standard).");
+        E("CPU-snelheid: {0}x (zonder geluid).", "CPU speed: {0}x (no sound).", "Vitesse du CPU : {0}x (sans son).");
+        E("Start eerst de DAI om tekst te plakken.", "Start the DAI first to paste text.", "Démarrez d'abord le DAI pour coller du texte.");
+        E("Er staat geen tekst op het klembord.", "There is no text on the clipboard.", "Il n'y a pas de texte dans le presse-papiers.");
+        E("Plakken mislukt: {0}", "Pasting failed: {0}", "Échec du collage : {0}");
+        E("Uitvoering gestopt: {0}", "Execution stopped: {0}", "Exécution arrêtée : {0}");
+        E("'{0}' is een tekstlisting. Start eerst de DAI om hem in te lezen.", "'{0}' is a text listing. Start the DAI first to read it in.", "« {0} » est un listing texte. Démarrez d'abord le DAI pour le lire.");
+        E("'{0}' is een tekstlisting, maar de cassette draait (LOAD is bezig). Probeer opnieuw na het laden.", "'{0}' is a text listing, but the cassette is running (LOAD in progress). Try again after loading.", "« {0} » est un listing texte, mais la cassette tourne (LOAD en cours). Réessayez après le chargement.");
+        E("Er wordt nog tekst ingelezen. Probeer zo opnieuw.", "Text is still being entered. Try again in a moment.", "Du texte est encore en cours de saisie. Réessayez dans un instant.");
+        E("'{0}' is een tekstlisting en is ingelezen als getypte tekst (geen cassette).", "'{0}' is a text listing and was entered as typed text (no cassette).", "« {0} » est un listing texte et a été saisi comme du texte tapé (pas de cassette).");
+        E("Cassette '{0}' geladen ({1} s). Typ LOAD, druk op spatie, en daarna RUN.", "Cassette '{0}' loaded ({1} s). Type LOAD, press space, then RUN.", "Cassette « {0} » chargée ({1} s). Tapez LOAD, appuyez sur espace, puis RUN.");
+        E("Cassette niet geladen: {0}", "Cassette not loaded: {0}", "Cassette non chargée : {0}");
+        E("Er is niets opgenomen. Typ SAVE in de DAI en druk op spatie, sla daarna op.", "Nothing was recorded. Type SAVE in the DAI and press space, then save.", "Rien n'a été enregistré. Tapez SAVE dans le DAI et appuyez sur espace, puis enregistrez.");
+        E("Cassette opgeslagen als '{0}'.", "Cassette saved as '{0}'.", "Cassette enregistrée sous « {0} ».");
+        E("Cassette niet opgeslagen: {0}", "Cassette not saved: {0}", "Cassette non enregistrée : {0}");
+        E("Tekenset geladen.", "Character set loaded.", "Jeu de caractères chargé.");
+        E("Tekenset niet geladen: {0}", "Character set not loaded: {0}", "Jeu de caractères non chargé : {0}");
+        E("Dat bestand is geen SD-DOS-ROM (zie het logvenster).", "That file is not an SD-DOS ROM (see the log window).", "Ce fichier n'est pas une ROM SD-DOS (voir la fenêtre du journal).");
+        E("SD-DOS-ROM '{0}' geladen. Zet 'SD-DOS aangesloten' aan en klik op Reset.", "SD-DOS ROM '{0}' loaded. Switch on 'SD-DOS connected' and click Reset.", "ROM SD-DOS « {0} » chargée. Activez « SD-DOS connecté » et cliquez sur Réinitialiser.");
+        E("SD-DOS-ROM niet geladen: {0}", "SD-DOS ROM not loaded: {0}", "ROM SD-DOS non chargée : {0}");
+        E("Die map kan niet gebruikt worden.", "That folder cannot be used.", "Ce dossier ne peut pas être utilisé.");
+        E("SD-kaart: {0}", "SD card: {0}", "Carte SD : {0}");
+        E("Map niet gekozen: {0}", "Folder not chosen: {0}", "Dossier non choisi : {0}");
+        E("Map niet geopend: {0}", "Folder not opened: {0}", "Dossier non ouvert : {0}");
+        E("Disk-firmware '{0}' geladen. {1}", "Disk firmware '{0}' loaded. {1}", "Firmware du lecteur « {0} » chargé. {1}");
+        E("Klik op Reset om op te starten van diskette.", "Click Reset to boot from the diskette.", "Cliquez sur Réinitialiser pour démarrer depuis la disquette.");
+        E("Disk-firmware niet geladen: {0}", "Disk firmware not loaded: {0}", "Firmware du lecteur non chargé : {0}");
+        E("Diskette '{0}' in drive {1}. Laad ook de disk-firmware.{2}", "Diskette '{0}' in drive {1}. Also load the disk firmware.{2}", "Disquette « {0} » dans le lecteur {1}. Chargez aussi le firmware du lecteur.{2}");
+        E("Diskette '{0}' in drive {1}. Klik op Reset om op te starten van diskette (drive 0).{2}", "Diskette '{0}' in drive {1}. Click Reset to boot from the diskette (drive 0).{2}", "Disquette « {0} » dans le lecteur {1}. Cliquez sur Réinitialiser pour démarrer depuis la disquette (lecteur 0).{2}");
+        E(" (Wijzigingen kunnen niet bewaard worden: geen lokaal pad.)", " (Changes cannot be saved: no local path.)", " (Les modifications ne peuvent pas être enregistrées : pas de chemin local.)");
+        E("Diskimage niet geladen: {0}", "Disk image not loaded: {0}", "Image de disque non chargée : {0}");
+        E("Drive {0} leeg.", "Drive {0} empty.", "Lecteur {0} vide.");
+        E("Diskette in drive {0} bewaard ('{1}'; origineel als .bak).", "Diskette in drive {0} saved ('{1}'; original as .bak).", "Disquette du lecteur {0} enregistrée (« {1} » ; original en .bak).");
+        E("Diskette in drive {0} niet bewaard: {1}", "Diskette in drive {0} not saved: {1}", "Disquette du lecteur {0} non enregistrée : {1}");
+
+        // ---- log ----
+        E("Emulator", "Emulator", "Émulateur");
+        E("Instellingen", "Settings", "Paramètres");
+        E("Instellingen niet bewaard: {0}", "Settings not saved: {0}", "Paramètres non enregistrés : {0}");
+        E("Toetsenbord", "Keyboard", "Clavier");
+        E("Tekst geplakt: {0} tekens worden getypt.", "Text pasted: {0} characters will be typed.", "Texte collé : {0} caractères seront tapés.");
+        E("Tekenset", "Character set", "Jeu de caractères");
+        E("ROM-set", "ROM set", "Jeu de ROM");
+        E("Disk-firmware", "Disk firmware", "Firmware du lecteur");
+        E("handmatig gekozen", "chosen manually", "choisi manuellement");
+        E("map ROMs", "ROMs folder", "dossier ROMs");
+        E("{0} geladen ({1}): {2}, {3} bytes{4}.", "{0} loaded ({1}): {2}, {3} bytes{4}.", "{0} chargé ({1}) : {2}, {3} octets{4}.");
+        E("{0} geladen ({1}): {2}, {3} bytes{4}. Vervangt: {5}.", "{0} loaded ({1}): {2}, {3} bytes{4}. Replaces: {5}.", "{0} chargé ({1}) : {2}, {3} octets{4}. Remplace : {5}.");
+        E("Diskette van vorige sessie niet gevonden (drive {0}): {1}", "Diskette from the previous session not found (drive {0}): {1}", "Disquette de la session précédente introuvable (lecteur {0}) : {1}");
+        E("Diskette van vorige sessie in drive {0}: {1}", "Diskette from the previous session in drive {0}: {1}", "Disquette de la session précédente dans le lecteur {0} : {1}");
+        E("Diskette in drive {0} niet geladen ({1}): {2}", "Diskette in drive {0} not loaded ({1}): {2}", "Disquette du lecteur {0} non chargée ({1}) : {2}");
+        E("Diskdrive was aangesloten in de vorige sessie, maar er is geen disk-firmware geladen.", "The disk drive was connected in the previous session, but no disk firmware is loaded.", "Le lecteur de disquettes était connecté lors de la session précédente, mais aucun firmware de lecteur n'est chargé.");
+        E("Bewaarde firmware '{0}' niet gevonden in ROMs: '{1}' wordt gebruikt.", "Saved firmware '{0}' not found in ROMs: '{1}' is used.", "Firmware enregistré « {0} » introuvable dans ROMs : « {1} » est utilisé.");
+        E("Map {0} niet gevonden in ROMs: '{1}' wordt gebruikt.", "Folder {0} not found in ROMs: '{1}' is used.", "Dossier {0} introuvable dans ROMs : « {1} » est utilisé.");
+        E("Meerdere disk-firmwares in ROMs: de kleinste (4 KB) is geladen; de andere kun je met 'Disk-firmware laden' kiezen.", "Several disk firmwares in ROMs: the smallest (4 KB) is loaded; you can choose another with 'Load disk firmware'.", "Plusieurs firmwares de lecteur dans ROMs : le plus petit (4 Ko) est chargé ; vous pouvez en choisir un autre avec « Charger le firmware du lecteur ».");
+        E("disk-firmware {0} geladen", "disk firmware {0} loaded", "firmware du lecteur {0} chargé");
+        E("disk-firmware {0} geladen ({1})", "disk firmware {0} loaded ({1})", "firmware du lecteur {0} chargé ({1})");
+        E("tekenset {0} geladen", "character set {0} loaded", "jeu de caractères {0} chargé");
+        E("meerdere tekenset-bestanden gevonden, kies er één met de knop", "several character set files found, choose one with the button", "plusieurs fichiers de jeu de caractères trouvés, choisissez-en un avec le bouton");
+        E("Firmware '{0}' gekozen.", "Firmware '{0}' chosen.", "Firmware « {0} » choisi.");
+        E("{0} ROM-chips gevonden{1}, er zijn er drie nodig; kies de ROM-set met de knop", "{0} ROM chips found{1}, three are needed; choose the ROM set with the button", "{0} puces ROM trouvées{1}, il en faut trois ; choisissez le jeu de ROM avec le bouton");
+        E(" in {0}", " in {0}", " dans {0}");
+        E("geen ROM-chips gevonden in {0}", "no ROM chips found in {0}", "aucune puce ROM trouvée dans {0}");
+        E("ROM-set ({0}): {1} is geladen, maar met geen enkele volgorde start de DAI op. Controleer de bestanden.", "ROM set ({0}): {1} is loaded, but the DAI does not start with any order. Check the files.", "Jeu de ROM ({0}) : {1} est chargé, mais le DAI ne démarre avec aucun ordre. Vérifiez les fichiers.");
+        E("Diskdrive aangesloten, maar er zit geen diskette in drive 0: de DAI wacht op de drive.", "Disk drive connected, but there is no diskette in drive 0: the DAI waits for the drive.", "Lecteur de disquettes connecté, mais il n'y a pas de disquette dans le lecteur 0 : le DAI attend le lecteur.");
+        E("Opstarten van diskette '{0}' ({1}).", "Booting from diskette '{0}' ({1}).", "Démarrage depuis la disquette « {0} » ({1}).");
+        E("MFM, 640K-type", "MFM, 640K type", "MFM, type 640K");
+        E("FM, 160K-type", "FM, 160K type", "FM, type 160K");
+        E("Start zonder diskdrive (BASIC).", "Starting without disk drive (BASIC).", "Démarrage sans lecteur de disquettes (BASIC).");
+        E("Motor aan", "Motor on", "Moteur allumé");
+        E("Motor uit", "Motor off", "Moteur éteint");
+        E("8 KB, SDOS 3.0: zoekt '$BOOT', bedoeld voor het 320K-model", "8 KB, SDOS 3.0: looks for '$BOOT', meant for the 320K model", "8 Ko, SDOS 3.0 : cherche « $BOOT », prévu pour le modèle 320K");
+        E("4 KB, SDOS 80: voor 160K- (FM) en 640K-schijven (MFM)", "4 KB, SDOS 80: for 160K (FM) and 640K (MFM) disks", "4 Ko, SDOS 80 : pour les disquettes 160K (FM) et 640K (MFM)");
+        E(" ({0}; SHA256 {1})", " ({0}; SHA256 {1})", " ({0} ; SHA256 {1})");
+        E("Diskette in drive {0} niet geladen", "Diskette in drive {0} not loaded", "Disquette du lecteur {0} non chargée");
+        E("SD-DOS-ROM geladen: {0} ({1} bytes, SHA256 {2})", "SD-DOS ROM loaded: {0} ({1} bytes, SHA256 {2})", "ROM SD-DOS chargée : {0} ({1} octets, SHA256 {2})");
+        E("{0} overgeslagen: {1}", "{0} skipped: {1}", "{0} ignoré : {1}");
+        E("SD-kaart (map): {0}", "SD card (folder): {0}", "Carte SD (dossier) : {0}");
+        E("Map voor de SD-kaart niet aangemaakt in {0}: {1}", "Folder for the SD card not created in {0}: {1}", "Dossier de la carte SD non créé dans {0} : {1}");
+        E("SD-DOS-ROM van vorige sessie niet geladen: {0}", "SD-DOS ROM from the previous session not loaded: {0}", "ROM SD-DOS de la session précédente non chargée : {0}");
+        E("SD-DOS was aangesloten in de vorige sessie, maar er is geen SD-DOS-ROM geladen.", "SD-DOS was connected in the previous session, but no SD-DOS ROM is loaded.", "SD-DOS était connecté lors de la session précédente, mais aucune ROM SD-DOS n'est chargée.");
+        E("SD-DOS: kaart gestart (autostart gelukt).", "SD-DOS: card started (autostart succeeded).", "SD-DOS : carte démarrée (démarrage automatique réussi).");
+        E("SD-DOS: autostart niet voltooid na 3 s. DAI PC={0}, kaart: {1}, ROM {2} bytes, begint met {3}, map: {4}", "SD-DOS: autostart not completed after 3 s. DAI PC={0}, card: {1}, ROM {2} bytes, starts with {3}, folder: {4}", "SD-DOS : démarrage automatique non terminé après 3 s. PC du DAI={0}, carte : {1}, ROM {2} octets, commence par {3}, dossier : {4}");
+        E("Geen map voor de SD-kaart: de DAI start wel op, maar bestanden zijn niet beschikbaar. Kies een map in het menu SD-DOS.", "No folder for the SD card: the DAI does start, but files are not available. Choose a folder in the SD-DOS menu.", "Pas de dossier pour la carte SD : le DAI démarre, mais les fichiers ne sont pas disponibles. Choisissez un dossier dans le menu SD-DOS.");
+        E("SAVE: '{0}' kon niet geopend worden op de SD-kaart.", "SAVE: '{0}' could not be opened on the SD card.", "SAVE : « {0} » n'a pas pu être ouvert sur la carte SD.");
+        E("LOAD: '{0}' niet gevonden op de SD-kaart.", "LOAD: '{0}' not found on the SD card.", "LOAD : « {0} » introuvable sur la carte SD.");
+        E("SD-DOS: {0} opgeslagen ({1} bytes)", "SD-DOS: {0} saved ({1} bytes)", "SD-DOS : {0} enregistré ({1} octets)");
+        E("SD-DOS: {0} geladen ({1} bytes)", "SD-DOS: {0} loaded ({1} bytes)", "SD-DOS : {0} chargé ({1} octets)");
+        E("Commando {0}: geen diskette in drive 0.", "Command {0}: no diskette in drive 0.", "Commande {0} : pas de disquette dans le lecteur 0.");
+        E("Commando {0}: geen diskette (de firmware controleert ook lege drives).", "Command {0}: no diskette (the firmware also checks empty drives).", "Commande {0} : pas de disquette (le firmware vérifie aussi les lecteurs vides).");
+        E("{0}: mislukt (spoor niet gevonden of verificatie fout).", "{0}: failed (track not found or verify error).", "{0} : échec (piste introuvable ou erreur de vérification).");
+        E("{0}: sector niet gevonden (RNF).", "{0}: sector not found (RNF).", "{0} : secteur introuvable (RNF).");
+        E("{0}: CRC-fout (beschadigde data).", "{0}: CRC error (damaged data).", "{0} : erreur CRC (données endommagées).");
+        E("{0}: data verloren (de unit was te traag).", "{0}: data lost (the unit was too slow).", "{0} : données perdues (l'unité était trop lente).");
+
+        E("Restore (naar spoor 0)", "Restore (to track 0)", "Restore (vers la piste 0)");
+        E("Seek naar spoor {0}", "Seek to track {0}", "Seek vers la piste {0}");
+        E("Stap", "Step", "Pas");
+        E("Stap in", "Step in", "Pas vers l'intérieur");
+        E("Stap uit", "Step out", "Pas vers l'extérieur");
+        E("Sector lezen ({0})", "Read sector ({0})", "Lecture de secteur ({0})");
+        E("Sector schrijven ({0})", "Write sector ({0})", "Écriture de secteur ({0})");
+        E("Sector-ID lezen", "Read sector ID", "Lecture de l'ID de secteur");
+        E("Spoor lezen (spoor {0}, kant {1})", "Read track (track {0}, side {1})", "Lecture de piste (piste {0}, face {1})");
+        E("Spoor formatteren (spoor {0}, kant {1})", "Format track (track {0}, side {1})", "Formatage de piste (piste {0}, face {1})");
+        E("Commando {0}", "Command {0}", "Commande {0}");
+        E("spoor {0}, kant {1}, sector {2}", "track {0}, side {1}, sector {2}", "piste {0}, face {1}, secteur {2}");
+        E("Diskette '{0}' in drive {1}.", "Diskette '{0}' in drive {1}.", "Disquette « {0} » dans le lecteur {1}.");
+        E("Laad ook de disk-firmware.", "Also load the disk firmware.", "Chargez aussi le firmware du lecteur.");
+        E("Klik op Reset om op te starten van diskette (drive 0).", "Click Reset to boot from the diskette (drive 0).", "Cliquez sur Réinitialiser pour démarrer depuis la disquette (lecteur 0).");
+        E("ROM", "ROM", "ROM");
+
+        // ---- messages from the emulator core (errors shown to the user) ----
+        E("Deze 8 KB-firmware (SDOS 3.0) zoekt een opstartbestand '$BOOT' en is niet getest met echte 320K-schijven. Voor de 160K- en 640K-images gebruik je de 4 KB-firmware.",
+          "This 8 KB firmware (SDOS 3.0) looks for a boot file '$BOOT' and has not been tested with real 320K disks. For the 160K and 640K images use the 4 KB firmware.",
+          "Ce firmware de 8 Ko (SDOS 3.0) cherche un fichier de démarrage « $BOOT » et n'a pas été testé avec de vraies disquettes 320K. Pour les images 160K et 640K, utilisez le firmware de 4 Ko.");
+        E("Er is niets opgenomen.", "Nothing was recorded.", "Rien n'a été enregistré.");
+        E("Dit is geen HFE-bestand (HXCPICFE).", "This is not an HFE file (HXCPICFE).", "Ce n'est pas un fichier HFE (HXCPICFE).");
+        E("Beschadigd HFE-bestand (header).", "Damaged HFE file (header).", "Fichier HFE endommagé (en-tête).");
+        E("Beschadigd HFE-bestand (spoor {0}).", "Damaged HFE file (track {0}).", "Fichier HFE endommagé (piste {0}).");
+        E("Verwacht een BIN van {0} bytes of Intel HEX records beginnend met ':'.", "Expected a BIN of {0} bytes or Intel HEX records starting with ':'.", "Un BIN de {0} octets ou des enregistrements Intel HEX commençant par « : » sont attendus.");
+        E("Gegevens na EOF-record.", "Data after EOF record.", "Données après l'enregistrement EOF.");
+        E("Ongeldig Intel HEX-record.", "Invalid Intel HEX record.", "Enregistrement Intel HEX non valide.");
+        E("Ongeldige hex-tekens.", "Invalid hex characters.", "Caractères hexadécimaux non valides.");
+        E("Ongeldige recordlengte of checksum.", "Invalid record length or checksum.", "Longueur d'enregistrement ou somme de contrôle non valide.");
+        E("Ongeldig EOF-record.", "Invalid EOF record.", "Enregistrement EOF non valide.");
+        E("Ongeldig extended-address-record.", "Invalid extended address record.", "Enregistrement d'adresse étendue non valide.");
+        E("Onbekend Intel HEX-recordtype.", "Unknown Intel HEX record type.", "Type d'enregistrement Intel HEX inconnu.");
+        E("ROM-adres buiten bereik.", "ROM address out of range.", "Adresse ROM hors limites.");
+        E("Conflicterende HEX-data.", "Conflicting HEX data.", "Données HEX contradictoires.");
+        E("Intel HEX EOF-record ontbreekt.", "Intel HEX EOF record is missing.", "L'enregistrement EOF Intel HEX est absent.");
+        E("HEX bevat geen volledige ROM.", "HEX does not contain a complete ROM.", "Le HEX ne contient pas une ROM complète.");
+        E("Elke ROM-chip moet exact 8192 bytes bevatten.", "Each ROM chip must contain exactly 8192 bytes.", "Chaque puce ROM doit contenir exactement 8192 octets.");
+        E("Een SD-DOS-ROM is 2 KB (of een image tot 64 KB met de code op F000); dit bestand is {0} bytes.", "An SD-DOS ROM is 2 KB (or an image up to 64 KB with the code at F000); this file is {0} bytes.", "Une ROM SD-DOS fait 2 Ko (ou une image jusqu'à 64 Ko avec le code en F000) ; ce fichier fait {0} octets.");
+        E("Dit is geen SD-DOS-ROM: de ROM moet beginnen met een sprong naar F0xx-F7xx (C3 xx Fx), dit bestand begint met {0}.", "This is not an SD-DOS ROM: the ROM must start with a jump to F0xx-F7xx (C3 xx Fx), this file starts with {0}.", "Ce n'est pas une ROM SD-DOS : la ROM doit commencer par un saut vers F0xx-F7xx (C3 xx Fx), ce fichier commence par {0}.");
+        E("Geen DAI-opname (kopstuk) gevonden in dit geluid.", "No DAI recording (leader) found in this sound.", "Aucun enregistrement DAI (amorce) trouvé dans ce son.");
+        E("Tekenset-ROM moet 4096 bytes zijn.", "The character set ROM must be 4096 bytes.", "La ROM du jeu de caractères doit faire 4096 octets.");
+        E("Dit is geen WAV-bestand.", "This is not a WAV file.", "Ce n'est pas un fichier WAV.");
+        E("Beschadigd WAV-bestand (fmt).", "Damaged WAV file (fmt).", "Fichier WAV endommagé (fmt).");
+        E("Beschadigd WAV-bestand (fmt of data ontbreekt).", "Damaged WAV file (fmt or data missing).", "Fichier WAV endommagé (fmt ou données absentes).");
+        E("Niet ondersteunde WAV-instellingen.", "Unsupported WAV settings.", "Paramètres WAV non pris en charge.");
+        E("Niet ondersteund WAV-formaat (code {0}, {1} bit).", "Unsupported WAV format (code {0}, {1} bit).", "Format WAV non pris en charge (code {0}, {1} bits).");
+    }
+}

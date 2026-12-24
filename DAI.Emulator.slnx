@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/DAI.Emulator.Core/DAI.Emulator.Core.csproj" />
+  <Project Path="src/DAI.Emulator.Desktop/DAI.Emulator.Desktop.csproj" />
+  <Project Path="tests/DAI.Emulator.Tests/DAI.Emulator.Tests.csproj" />
+</Solution>

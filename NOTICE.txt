@@ -1,0 +1,64 @@
+DAI EMULATOR - NOTICE
+=====================
+
+This file lists what is included with the DAI Emulator and under what terms.
+Fill in the items marked <<...>> before publishing.
+
+
+1. THE PROGRAM
+--------------
+The source code of the DAI Emulator (src, tests) was generated with AI
+(started with Copilot, continued with Claude from Anthropic) and tested by
+its author. The source code is licensed under the MIT License (see the file
+LICENSE). The license of the code does not apply to the files listed in
+section 2.
+
+
+2. ROM FILES INCLUDED (folder "ROMs")
+-------------------------------------
+The following files are included with the permission of their rights holders:
+
+  - The DAI firmware ROMs (the three 8 KB ROMs, per firmware version)
+  - The DAI character set ROM
+  - The DAI disk drive firmware ROMs
+  - The SD-DOS ROM
+
+These files remain the property of their respective rights holders and are
+NOT covered by the license of the emulator code. They are included only so
+that the emulator can start. Do not remove this notice from copies of them.
+
+The program does not include any disk images, cassette recordings or
+programs for the DAI.
+
+
+3. THIRD-PARTY SOFTWARE
+-----------------------
+  - .NET (Microsoft), MIT license.
+  - Avalonia UI, MIT license (https://avaloniaui.net).
+  - Silk.NET, MIT license (https://github.com/dotnet/Silk.NET), with the
+    native OpenAL Soft library (LGPL license, https://openal-soft.org).
+
+
+4. REFERENCES AND CREDITS
+-------------------------
+  - The MAME driver for the DAI (src/mame/dai) was used as a reference for
+    the behaviour of the hardware. No MAME source files are included. The
+    code was written from scratch in C#. Places where the behaviour follows
+    MAME are marked in the code comments:
+      DaiCassette.cs  (cassette recorder, modelled like MAME's DAI driver)
+      DaiVideo.cs     (screen, following dai_v.cpp)
+      Tms5501.cs      (registers, following tms5501.cpp)
+      Bus.cs, Dai8255.cs, DaiMachine.cs, DaiWav.cs (small hardware details)
+      DaiKeys.cs      (keyboard matrix, as in MAME)
+  - The DAI technical documentation (doctechnique.htm), used as a reference.
+  - SD-DOS, the SD-card interface for the DAI X-bus (Arduino and ROM):
+    https://github.com/pit-le-rouge/DAI-SD-DOS . The emulator imitates the
+    Arduino following its sketch.
+  - The DAI "tape file" (.dai) format as kept by the DAI community.
+  - DAI is a trademark of its respective owner. This project is not
+    affiliated with the original manufacturer.
+
+
+5. NO WARRANTY
+--------------
+The program is provided "as is", without warranty of any kind.

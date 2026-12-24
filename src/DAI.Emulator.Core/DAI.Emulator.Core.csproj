@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Remove="DaiPc7UiIntegration.cs" />
+  </ItemGroup>
+</Project>
