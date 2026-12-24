@@ -4,7 +4,9 @@ An emulator of the **DAI Personal Computer**, the Belgian home computer from 197
 
 It runs the original DAI firmware, with video, keyboard, sound, cassette, the DAI disk drive and the SD-DOS SD-card interface.
 
-> This application was generated entirely with AI: the project was started with Copilot and continued with Claude (Anthropic). Every version was tested by hand by the author. 
+> This application was generated entirely with AI: the project was started with Copilot and continued with Claude (Anthropic). Every version was tested by hand by the author.
+
+![DAI Emulator](src/DAI.Emulator.Desktop/screenshot/Screenshot%202026-12-24%20102415.png)
 
 ## Features
 
