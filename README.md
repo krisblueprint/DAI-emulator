@@ -4,7 +4,7 @@ An emulator of the **DAI Personal Computer**, the Belgian home computer from 197
 
 It runs the original DAI firmware, with video, keyboard, sound, cassette, the DAI disk drive and the SD-DOS SD-card interface.
 
-> This application was generated entirely with AI: the project was started with Copilot and continued with Claude (Anthropic). Every version was tested by hand by the author.
+> This application was generated entirely with AI: the project was started with Copilot and continued with Claude (Anthropic). Every version was tested by hand by the author. 
 
 ## Features
 
@@ -53,12 +53,8 @@ dotnet test tests/DAI.Emulator.Tests/DAI.Emulator.Tests.csproj
 - The Memocom card is not emulated.
 - The window is tested on Windows; Linux is expected to work but has not been tried in practice. macOS is not supported yet.
 
-## ROMs and credits
-
-The ROMs and the SD-DOS ROM included with this program are used with the permission of their rights holders. See [NOTICE.txt](NOTICE.txt) for details and credits.
-
 ## License
 
 The source code is licensed under the **MIT License** (see [LICENSE](LICENSE)). The license applies to the code only, not to the ROMs (see [NOTICE.txt](NOTICE.txt)).
 
-The code was written from scratch in C#. The MAME driver for the DAI was consulted as a reference for how the hardware behaves; no MAME source files are included.
+The code was fully written from scratch in C# by Claude and Copilot AI. Not a single line of code was made by human intervention. The MAME driver for the DAI was consulted as a reference for how the hardware behaves; no MAME source files are included.
