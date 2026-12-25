@@ -16,13 +16,6 @@ section 2.
 
 2. ROM FILES INCLUDED (folder "ROMs")
 -------------------------------------
-The following files are included with the permission of their rights holders:
-
-  - The DAI firmware ROMs (the three 8 KB ROMs, per firmware version)
-  - The DAI character set ROM
-  - The DAI disk drive firmware ROMs
-  - The SD-DOS ROM
-
 These files remain the property of their respective rights holders and are
 NOT covered by the license of the emulator code. They are included only so
 that the emulator can start. Do not remove this notice from copies of them.
