@@ -150,9 +150,9 @@ public static class DaiText
           "The clicking of the disk drive while loading: head steps and sectors (synthesised, without motor noise).",
           "Le cliquetis du lecteur pendant le chargement : pas de tête et secteurs (synthétisé, sans bruit de moteur).");
         E("Cassettegeluid", "Cassette sound", "Son de la cassette");
-        E("Speelt het cassettesignaal af tijdens het laden (niet bij snel laden).",
-          "Plays the cassette signal while loading (not with fast loading).",
-          "Joue le signal de la cassette pendant le chargement (pas en chargement rapide).");
+        E("Speelt het cassettesignaal af tijdens het laden (niet bij snel laden). Ook het motor- en datageluid van de Memocom-recorder.",
+          "Plays the cassette signal while loading (not with fast loading). Also the motor and data sound of the Memocom recorder.",
+          "Joue le signal de la cassette pendant le chargement (pas en chargement rapide). Aussi le bruit du moteur et des données de l'enregistreur Memocom.");
         E("Laad ROM-set (BIN/HEX)...", "Load ROM set (BIN/HEX)...", "Charger le jeu de ROM (BIN/HEX)...");
         E("Laad tekenset...", "Load character set...", "Charger le jeu de caractères...");
         E("Laad disk-firmware...", "Load disk firmware...", "Charger le firmware du lecteur...");
@@ -352,5 +352,74 @@ public static class DaiText
         E("Beschadigd WAV-bestand (fmt of data ontbreekt).", "Damaged WAV file (fmt or data missing).", "Fichier WAV endommagé (fmt ou données absentes).");
         E("Niet ondersteunde WAV-instellingen.", "Unsupported WAV settings.", "Paramètres WAV non pris en charge.");
         E("Niet ondersteund WAV-formaat (code {0}, {1} bit).", "Unsupported WAV format (code {0}, {1} bit).", "Format WAV non pris en charge (code {0}, {1} bits).");
+        E("Printer", "Printer", "Imprimante");
+        E("Printer aangesloten (RS232)", "Printer connected (RS232)", "Imprimante connectée (RS232)");
+        E("Een printer op de seriële RS232-uitgang. Alles wat de DAI naar RS232 stuurt verschijnt op het papier (standaard is dat alles wat op het scherm komt; /D zet het uit, /S weer aan).",
+          "A printer on the serial RS232 output. Everything the DAI sends to RS232 appears on the paper (by default that is everything shown on the screen; /D switches it off, /S switches it on again).",
+          "Une imprimante sur la sortie série RS232. Tout ce que le DAI envoie vers la RS232 apparaît sur le papier (par défaut, tout ce qui s'affiche à l'écran ; /D le désactive, /S le réactive).");
+        E("Papier tonen...", "Show paper...", "Afficher le papier...");
+        E("Papier wissen", "Clear paper", "Effacer le papier");
+        E("Opslaan als tekst...", "Save as text...", "Enregistrer en texte...");
+        E("Afdrukken...", "Print...", "Imprimer...");
+        E("DAI Emulator - Papier", "DAI Emulator - Paper", "DAI Emulator - Papier");
+        E("Papier opslaan", "Save paper", "Enregistrer le papier");
+        E("Tekstbestand", "Text file", "Fichier texte");
+        E("Printer aangesloten. Wat de DAI naar de seriële poort stuurt verschijnt op het papier.",
+          "Printer connected. What the DAI sends to the serial port appears on the paper.",
+          "Imprimante connectée. Ce que le DAI envoie au port série apparaît sur le papier.");
+        E("Printer losgekoppeld.", "Printer disconnected.", "Imprimante déconnectée.");
+        E("Er staat niets op het papier.", "There is nothing on the paper.", "Il n'y a rien sur le papier.");
+        E("Papier opgeslagen: {0}", "Paper saved: {0}", "Papier enregistré : {0}");
+        E("Opslaan mislukt: {0}", "Saving failed: {0}", "Échec de l'enregistrement : {0}");
+        E("Naar de printer gestuurd.", "Sent to the printer.", "Envoyé à l'imprimante.");
+        E("Afdrukken mislukt: {0}", "Printing failed: {0}", "Échec de l'impression : {0}");
+        E("Geen printerprogramma gevonden (lp of lpr). Installeer CUPS of sla het papier op als tekst.",
+          "No print program found (lp or lpr). Install CUPS or save the paper as text.",
+          "Aucun programme d'impression trouvé (lp ou lpr). Installez CUPS ou enregistrez le papier en texte.");
+        E("{0} gaf code {1}.", "{0} returned code {1}.", "{0} a renvoyé le code {1}.");
+        E("PowerShell kon niet gestart worden.", "PowerShell could not be started.", "PowerShell n'a pas pu être démarré.");
+        E("Printer aangesloten", "Printer connected", "Imprimante connectée");
+        E("Memocom", "Memocom", "Memocom");
+        E("Memocom aangesloten", "Memocom connected", "Memocom connecté");
+        E("Memocom MDCR-D (Philips mini-cassetterecorder): ROM op de X-bus (F000) en recorder via de DCE-bus. Kan niet tegelijk met de diskdrive of SD-DOS. Klik daarna op Reset om opnieuw op te starten.", "Memocom MDCR-D (Philips mini cassette recorder): ROM on the X-bus (F000) and recorder on the DCE bus. Cannot be used together with the disk drive or SD-DOS. Then click Reset to restart.", "Memocom MDCR-D (enregistreur à mini-cassette Philips) : ROM sur le bus X (F000) et enregistreur sur le bus DCE. Incompatible avec le lecteur de disquettes ou SD-DOS. Cliquez ensuite sur Réinitialiser pour redémarrer.");
+        E("Memocom: er zit geen tape in de recorder. Laad een tape of kies 'Tape nieuw (leeg)' (druk op BREAK om het commando af te breken).", "Memocom: there is no tape in the recorder. Load a tape or choose 'New (empty) tape' (press BREAK to cancel the command).", "Memocom : il n'y a pas de cassette dans l'enregistreur. Chargez une cassette ou choisissez « Nouvelle cassette (vide) » (appuyez sur BREAK pour annuler la commande).");
+        E("Memocom-ROM geladen: {0} ({1} bytes, SHA256 {2})", "Memocom ROM loaded: {0} ({1} bytes, SHA256 {2})", "ROM Memocom chargée : {0} ({1} octets, SHA256 {2})");
+        E("Memocom: de ROM is gestart (autostart van de DCE).", "Memocom: the ROM has started (autostart from the DCE).", "Memocom : la ROM a démarré (autostart du DCE).");
+        E("Memocom: de ROM is gestart (autostart gelukt).", "Memocom: the ROM has started (autostart succeeded).", "Memocom : la ROM a démarré (autostart réussi).");
+        E("Memocom: autostart niet voltooid na 3 s. DAI PC={0}. Klik op Reset nadat je Memocom hebt aangevinkt.", "Memocom: autostart not completed after 3 s. DAI PC={0}. Click Reset after ticking Memocom.", "Memocom : autostart non terminé après 3 s. DAI PC={0}. Cliquez sur Réinitialiser après avoir coché Memocom.");
+        E("Geen Memocom-ROM gevonden (gezocht in: {0})", "No Memocom ROM found (searched in: {0})", "Aucune ROM Memocom trouvée (recherchée dans : {0})");
+        E("Memocom was aangesloten in de vorige sessie, maar er is geen Memocom-ROM geladen.", "Memocom was connected in the previous session, but no Memocom ROM is loaded.", "Memocom était connecté lors de la session précédente, mais aucune ROM Memocom n'est chargée.");
+        E("Memocom-ROM van vorige sessie niet geladen: {0}", "Memocom ROM from the previous session not loaded: {0}", "ROM Memocom de la session précédente non chargée : {0}");
+        E("Een Memocom-ROM is 2 KB (of een image tot 64 KB met de code op F000); dit bestand is {0} bytes.", "A Memocom ROM is 2 KB (or an image up to 64 KB with the code at F000); this file is {0} bytes.", "Une ROM Memocom fait 2 Ko (ou une image jusqu'à 64 Ko avec le code en F000) ; ce fichier fait {0} octets.");
+        E("Dit is geen Memocom-ROM: de ROM moet beginnen met een sprong naar F0xx-F7xx (C3 xx Fx), dit bestand begint met {0}.", "This is not a Memocom ROM: the ROM must start with a jump to F0xx-F7xx (C3 xx Fx), this file starts with {0}.", "Ce n'est pas une ROM Memocom : la ROM doit commencer par un saut vers F0xx-F7xx (C3 xx Fx), ce fichier commence par {0}.");
+        E("Dit is geen Memocom-tape (het bestand begint niet met DAIMDCR1).", "This is not a Memocom tape (the file does not start with DAIMDCR1).", "Ce n'est pas une cassette Memocom (le fichier ne commence pas par DAIMDCR1).");
+        E("Een Memocom-tape met {0} cellen is niet geldig.", "A Memocom tape with {0} cells is not valid.", "Une cassette Memocom de {0} cellules n'est pas valide.");
+        E("De tape bevat ongeldige gegevens.", "The tape contains invalid data.", "La cassette contient des données non valides.");
+        E("De tape van de vorige sessie is niet gevonden: {0}", "The tape from the previous session was not found: {0}", "La cassette de la session précédente est introuvable : {0}");
+        E("Tape van de vorige sessie geladen: {0}", "Tape from the previous session loaded: {0}", "Cassette de la session précédente chargée : {0}");
+        E("Tape van de vorige sessie niet geladen: {0}", "Tape from the previous session not loaded: {0}", "Cassette de la session précédente non chargée : {0}");
+        E("Tape laden...", "Load tape...", "Charger la cassette...");
+        E("Tape nieuw (leeg)", "New (empty) tape", "Nouvelle cassette (vide)");
+        E("Tape opslaan als...", "Save tape as...", "Enregistrer la cassette sous...");
+        E("Tape uitwerpen", "Eject tape", "Éjecter la cassette");
+        E("Laad Memocom-ROM...", "Load Memocom ROM...", "Charger la ROM Memocom...");
+        E("Kies de Memocom-ROM (EPROM van 2 KB, BIN of HEX)", "Choose the Memocom ROM (2 KB EPROM, BIN or HEX)", "Choisissez la ROM Memocom (EPROM de 2 Ko, BIN ou HEX)");
+        E("Kies een Memocom-tape (.mdcr)", "Choose a Memocom tape (.mdcr)", "Choisissez une cassette Memocom (.mdcr)");
+        E("Tape opslaan", "Save tape", "Enregistrer la cassette");
+        E("Geen Memocom-ROM gevonden in de map ROMs. Laad hem via het menu ROM's > Laad Memocom-ROM...", "No Memocom ROM found in the ROMs folder. Load it with the menu ROMs > Load Memocom ROM...", "Aucune ROM Memocom trouvée dans le dossier ROMs. Chargez-la via le menu ROM > Charger la ROM Memocom...");
+        E("Memocom aangesloten. Klik op Reset om op te starten.", "Memocom connected. Click Reset to restart.", "Memocom connecté. Cliquez sur Réinitialiser pour redémarrer.");
+        E("Memocom losgekoppeld. Klik op Reset om op te starten.", "Memocom disconnected. Click Reset to restart.", "Memocom déconnecté. Cliquez sur Réinitialiser pour redémarrer.");
+        E("Dat bestand is geen Memocom-ROM (zie het logvenster).", "That file is not a Memocom ROM (see the log window).", "Ce fichier n'est pas une ROM Memocom (voir la fenêtre du journal).");
+        E("Memocom-ROM '{0}' geladen. Zet 'Memocom aangesloten' aan en klik op Reset.", "Memocom ROM '{0}' loaded. Switch on 'Memocom connected' and click Reset.", "ROM Memocom « {0} » chargée. Activez « Memocom connecté » et cliquez sur Réinitialiser.");
+        E("Memocom-ROM niet geladen: {0}", "Memocom ROM not loaded: {0}", "ROM Memocom non chargée : {0}");
+        E("Tape '{0}' in recorder {1}.", "Tape '{0}' in recorder {1}.", "Cassette « {0} » dans l'enregistreur {1}.");
+        E("Tape niet geladen: {0}", "Tape not loaded: {0}", "Cassette non chargée : {0}");
+        E("Lege tape in recorder {0}. Gebruik 'Tape opslaan als...' om hem te bewaren.", "Empty tape in recorder {0}. Use 'Save tape as...' to keep it.", "Cassette vide dans l'enregistreur {0}. Utilisez « Enregistrer la cassette sous... » pour la conserver.");
+        E("Recorder {0} is leeg.", "Recorder {0} is empty.", "L'enregistreur {0} est vide.");
+        E("Recorder {0} leeg.", "Recorder {0} empty.", "Enregistreur {0} vide.");
+        E("Tape opgeslagen: {0}.", "Tape saved: {0}.", "Cassette enregistrée : {0}.");
+        E("Tape niet opgeslagen: {0}", "Tape not saved: {0}", "Cassette non enregistrée : {0}");
+        E("Tape in recorder {0} bewaard ('{1}').", "Tape in recorder {0} saved ('{1}').", "Cassette de l'enregistreur {0} enregistrée (« {1} »).");
+        E("Tape in recorder {0} niet bewaard: {1}", "Tape in recorder {0} not saved: {1}", "Cassette de l'enregistreur {0} non enregistrée : {1}");
     }
 }

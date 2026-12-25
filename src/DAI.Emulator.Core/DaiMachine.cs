@@ -5,6 +5,8 @@ public sealed class DaiMachine {
     public DaiKeyboardMatrix Keyboard {get;}=new();
     public DaiClock Clock {get;}=new();
     public Tms5501 Controller {get;}=new();
+    /// <summary>The virtual printer on the serial (RS232) output of the TMS5501.</summary>
+    public DaiPrinter Printer {get;}=new();
     public DaiKeyboardScanAdapter KeyboardScan {get;}
     public DaiControlLatch Control {get;}
     public DaiDiscreteIo DiscreteIo {get;}=new();
@@ -40,11 +42,11 @@ public sealed class DaiMachine {
     public bool DiskConnected
     {
         get => diskConnected;
-        set { diskConnected = value; if (value) sdConnected = false; ApplyXbus(); }
+        set { diskConnected = value; if (value) { sdConnected = false; memocomConnected = false; } ApplyXbus(); }
     }
     private StackSense? xbusRom;
     private DaiDceLink? sdLink;
-    private bool sdConnected,sdWatch;
+    private bool sdConnected,sdWatch,memoWatch;
     private long sdStart;
     /// <summary>The SD-DOS card (Arduino with SD card and its ROM on the X-bus). Only one X-bus storage device can be connected at a time:
     /// connecting this one disconnects the disk drive and the other way round. Takes effect at the next Reset.</summary>
@@ -52,19 +54,32 @@ public sealed class DaiMachine {
     public bool SdConnected
     {
         get => sdConnected;
-        set { sdConnected = value; if (value) diskConnected = false; ApplyXbus(); }
+        set { sdConnected = value; if (value) { diskConnected = false; memocomConnected = false; } ApplyXbus(); }
     }
     /// <summary>Wires the DCE port and the X-bus ROM area to the one device that is connected (or to none).</summary>
     private void ApplyXbus()
     {
         bool disk = diskConnected && dceLink is not null;
         bool sd = sdConnected && Sd.Rom is not null;
+        bool memo = memocomConnected && Memocom.Rom is not null;
         sdLink ??= new DaiDceLink(Ppi, Sd);
-        Ppi.ReadDcePortA = disk ? dceLink!.A : sd ? sdLink.A : null;
-        Ppi.ReadDcePortB = disk ? dceLink!.B : sd ? sdLink.B : null;
-        Ppi.ReadDcePortC = disk ? dceLink!.C : sd ? sdLink.C : null;
-        if (xbusRom is not null) xbusRom.Rom = sd ? Sd.Rom : null;
+        memocomLink ??= new DaiDceLink(Ppi, Memocom);
+        Memocom.Active = memo;
+        Ppi.ReadDcePortA = disk ? dceLink!.A : sd ? sdLink.A : memo ? memocomLink.A : null;
+        Ppi.ReadDcePortB = disk ? dceLink!.B : sd ? sdLink.B : memo ? memocomLink.B : null;
+        Ppi.ReadDcePortC = disk ? dceLink!.C : sd ? sdLink.C : memo ? memocomLink.C : null;
+        if (xbusRom is not null) xbusRom.Rom = sd ? Sd.Rom : memo ? Memocom.Rom : null;
     }
+    private DaiDceLink? memocomLink;
+    private bool memocomConnected;
+    /// <summary>The Memocom MDCR-D tape recorders with their EPROM card (X-bus) and interface (DCE). Takes effect at the next Reset; excludes the disk drive and SD-DOS.</summary>
+    public DaiMemocom Memocom { get; private set; } = null!;
+    public bool MemocomConnected
+    {
+        get => memocomConnected;
+        set { memocomConnected = value; if (value) { diskConnected = false; sdConnected = false; } ApplyXbus(); }
+    }
+    public void LoadMemocomRom(byte[] image) { Memocom.LoadRom(image); ApplyXbus(); }
     /// <summary>Loads the SD-DOS EPROM (2 KB, or a 64 KB image with the code at F000).</summary>
     public void LoadSdRom(byte[] image) { Sd.LoadRom(image); ApplyXbus(); }
     public DaiCassette Cassette {get;}=new();
@@ -73,6 +88,7 @@ public sealed class DaiMachine {
     public DaiMachine(){
         Cpu=new Intel8080(Bus);
         Sd=new DaiSdCard(Ppi){Log=Log};
+        Memocom=new DaiMemocom(Ppi){Log=Log,Clock=()=>Clock.TotalCycles};
         Control=new DaiControlLatch(Bus);
         KeyboardScan=new DaiKeyboardScanAdapter(Keyboard,Controller);
         Bus.MapDevice(DaiControlLatch.Address,DaiControlLatch.Address,Control);
@@ -89,6 +105,7 @@ public sealed class DaiMachine {
             return (byte)keys;
         };
         Bus.MapDevice(0xFF00, 0xFFFF, Controller);
+        Controller.SerialByteSent+=Printer.Receive;
         foreach (ushort address in new ushort[]{0xFD00,0xFD01,0xFD04,0xFD05})
             Bus.MapDevice(address,address,DiscreteIo);
         Pit.Reset();
@@ -133,7 +150,7 @@ public sealed class DaiMachine {
     /// <summary>Power-on reset with the mounted ROM: execution starts at 0000 through the ROM shadow.</summary>
     public void Reset(){
         Cpu.Reset();Clock.Reset();Control.Reset();DiscreteIo.Reset();Controller.Reset();KeyboardScan.Reset();Ppi.Reset();Pit.Reset();Sound.Reset();Cassette.ResetState();Apu.Reset();if(Disk is not null){Disk.Reset();diskDebt=0;}
-        ApplyXbus();sdWatch=false;sdStart=Clock.TotalCycles;if(sdConnected&&Sd.Rom is not null)Sd.Reset();
+        ApplyXbus();sdWatch=false;memoWatch=false;sdStart=Clock.TotalCycles;if(sdConnected&&Sd.Rom is not null)Sd.Reset();if(memocomConnected&&Memocom.Rom is not null)Memocom.Reset();
         Controller.InterruptMask=0;
         Bus.EnableBootShadow();
     }
@@ -148,6 +165,7 @@ public sealed class DaiMachine {
         pitDone=0; Pit.Advance(cycles); Sound.Run(cycles-pitDone);
         if(DiskConnected&&Disk is not null&&Disk.HasFirmware){diskDebt+=cycles*(double)DaiDiskBoard.ClockHz/2_000_000;Disk.RunUntil((long)diskDebt);}
         if(sdConnected){Sd.Tick(cycles);if(!sdWatch&&Clock.TotalCycles-sdStart>6_000_000){sdWatch=true;Log.Info("SD-DOS",Sd.AutostartDone?"SD-DOS: kaart gestart (autostart gelukt).":$"SD-DOS: autostart niet voltooid na 3 s. DAI PC={Cpu.PC:X4}, kaart: {Sd.DebugState()}, ROM {Sd.Rom?.Length} bytes, begint met {(Sd.Rom is{Length:>0} r?r[0].ToString("X2"):"-")}, map: {Sd.Folder}");}}
+        if(memocomConnected&&Memocom.Rom is not null&&!memoWatch&&Clock.TotalCycles-sdStart>6_000_000){memoWatch=true;Log.Info("Memocom",Memocom.AutostartDone?"Memocom: de ROM is gestart (autostart gelukt).":$"Memocom: autostart niet voltooid na 3 s. DAI PC={Cpu.PC:X4}. Klik op Reset nadat je Memocom hebt aangevinkt.");}
         Cassette.Advance(cycles);
         DiscreteIo.CassetteInputHigh=Cassette.InputHigh;
         bool vblank=Clock.CyclesIntoFrame<5000; // about 2.5 ms per 20 ms frame

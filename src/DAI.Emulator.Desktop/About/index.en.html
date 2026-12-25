@@ -91,6 +91,8 @@
   <a href="#cassette">Cassette</a>
   <a href="#disk">Disk drive</a>
   <a href="#sd">SD-DOS</a>
+  <a href="#printer">Printer</a>
+  <a href="#memocom">Memocom</a>
   <a href="#toetsenbord">Keyboard</a>
   <a href="#leds">LEDs</a>
   <a href="#valkuilen">Watch out</a>
@@ -186,6 +188,8 @@
       <p>&ldquo;Disk drive connected&rdquo;, and per drive (0 and 1): <b>Load disk n (HFE)</b> and <b>Eject disk n</b>.</p></div>
     <div class="card"><h3>SD-DOS</h3>
       <p>&ldquo;SD-DOS connected&rdquo;, Choose SD card (folder) and Open SD card (folder).</p></div>
+    <div class="card"><h3>Printer</h3>
+      <p>&ldquo;Printer connected (RS232)&rdquo; and Show paper. Clear, Save as text and Print are buttons in the Paper window.</p></div>
     <div class="card"><h3>Options</h3>
       <p><b>Fast loading</b>, <b>CPU</b> (1x to 25x), <b>AM9511</b>, <b>Firmware</b>, DAI, disk and cassette sound, <b>Keyboard</b>, <b>Language</b> and at the bottom <b>ROMs</b>.</p></div>
     <div class="card"><h3>About</h3>
@@ -250,8 +254,37 @@
   <div class="callout"><b class="t">Text files</b>A real SD-DOS does not read plain text listings, only BASIC in tokenised form. First open such a listing with <b>Cassette &gt; Load</b> (or paste it) and then keep it in the DAI with <code>SAVE "NAME"</code>. The Memocom card has not been rebuilt.</div>
 </section>
 
+<section id="printer">
+  <h2><span class="n">08</span>Printer</h2>
+  <p>The DAI could send text to a printer over its <b>serial (RS232) output</b>. The emulator has a virtual printer on that output: everything the DAI sends to RS232 appears as text on a sheet of &ldquo;paper&rdquo;.</p>
+  <ol class="steps">
+    <li>Tick <b>Printer &gt; Printer connected (RS232)</b>. The window <b>Paper</b> opens.</li>
+    <li>By default the DAI sends everything that appears on the screen to RS232 as well (this is the mode <code>/S</code>). Type for example <code>LIST</code>: the listing appears on the paper.</li>
+    <li><code>/D</code> sends output to the screen only (the paper stays empty), <code>/S</code> sends it to the screen and to RS232 again.</li>
+  </ol>
+  <h3>What you can do with the paper</h3>
+  <ul>
+    <li><b>Clear paper</b> throws the text away. <b>Save as text</b> writes it to a text file.</li>
+    <li><b>Print</b> sends the text to the default printer of your computer: on Windows through PowerShell (<code>Out-Printer</code>), on Linux through CUPS (<code>lp</code>). To use another printer than the default, add the line <code>printerName=NAME</code> to <code>settings.ini</code>.</li>
+    <li>Line ends (CR, LF), form feed, backspace and tab are handled the way a printer does. Codes that cannot be shown as text, such as graphic characters, are skipped.</li>
+  </ul>
+  <div class="callout"><b class="t">Good to know</b>The printer works on the serial output, not on the parallel printer interface of the DAI-DOS 1541 card. The paper holds plain text, not the original printer control codes. While the printer is not connected, everything sent to RS232 is lost, as with nothing on the cable. Sending to a real printer depends on your system and has not been tested on all of them.</div>
+</section>
+
+<section id="memocom">
+  <h2><span class="n">09</span>Memocom: mini cassette recorders</h2>
+  <p>The <b>Memocom MDCR-D</b> was a recorder for Philips mini tapes. It has its own ROM (2 KB at F000, plugged into the X-bus) and is connected over the DCE bus, like the disk drive and SD-DOS.</p>
+  <ol class="steps">
+    <li>Put the Memocom ROM (<code>MEMOCOM.BIN</code> or <code>.HEX</code>) in the <b>ROMs</b> folder, or load it with <b>Options &gt; ROMs &gt; Load Memocom ROM...</b>. The ROM is not included with the emulator.</li>
+    <li>Tick <b>Memocom &gt; Memocom connected</b> and click <b>Reset</b>. It cannot be used together with the disk drive or SD-DOS.</li>
+    <li>Choose <b>Memocom &gt; New tape (empty)</b> or load a tape file (<code>.mdcr</code>). Save a new tape with <b>Save tape as...</b>; tapes that have a file are saved automatically when you eject them or close the emulator.</li>
+    <li>Use the commands of the Memocom BASIC extension: <code>SAVE "NAME"</code> (then press space), <code>LOAD "NAME"</code>, <code>VERIFY</code>, <code>LOOK</code>, <code>REWIND</code>, <code>REWIND n</code>, <code>SKIP n</code>, <code>DCR n</code> (recorder number), <code>CAS</code> (back to the normal cassette).</li>
+  </ol>
+  <div class="callout"><b class="t">Good to know</b>A tape file (<code>DAIMDCR1</code>) stores the 570&nbsp;000 bit cells of a 95-second tape at 6000 bit/s. The emulator copies the behaviour of the original ROM, but how the real DAI started the ROM is not documented: the emulator starts it through the autostart of the DCE bus, the way SD-DOS is started. The reverse speed of the tape is estimated. All of this has been tested with the real ROM, but not on every program.</div>
+</section>
+
 <section id="toetsenbord">
-  <h2><span class="n">08</span>Keyboard and language</h2>
+  <h2><span class="n">10</span>Keyboard and language</h2>
   <p>The keyboard of the DAI does not look like that of a modern PC. Under <b>Options &gt; Keyboard</b> there are two choices:</p>
   <div class="grid">
     <div class="card"><h3>Automatic <span class="muted">(default)</span></h3>
@@ -271,8 +304,8 @@
 </section>
 
 <section id="leds">
-  <h2><span class="n">09</span>The LEDs at the bottom</h2>
-  <p>At the bottom right there are four LEDs: <b>Cassette</b>, <b>Disk 0</b>, <b>Disk 1</b> and <b>SD-DOS</b>.</p>
+  <h2><span class="n">11</span>The LEDs at the bottom</h2>
+  <p>At the bottom right there are five LEDs: <b>Cassette</b>, <b>Disk 0</b>, <b>Disk 1</b>, <b>SD-DOS</b> and <b>Memocom</b>.</p>
   <table>
     <tr><th>Appearance</th><th>Meaning</th></tr>
     <tr><td><span class="led"></span>Grey</td><td>Idle.</td></tr>
@@ -283,7 +316,7 @@
 </section>
 
 <section id="valkuilen">
-  <h2><span class="n">10</span>What to watch out for</h2>
+  <h2><span class="n">12</span>What to watch out for</h2>
   <div class="grid">
     <div class="card"><h3>No ROM, no start</h3><p>If the ROM set and the character set are missing (for example because the folder <code>ROMs</code> was removed or moved), the emulator stays on the message &ldquo;Load the ROM set and the character set&rdquo;. Look in the log (Machine &gt; Log) to see which ROM was recognised.</p></div>
     <div class="card"><h3>Changing hardware = reset</h3><p>You change AM9511, disk drive and SD-DOS and then you reset. See <a href="#reset">the table</a>.</p></div>
@@ -297,7 +330,7 @@
 </section>
 
 <section id="gemaakt">
-  <h2><span class="n">11</span>How this emulator was made</h2>
+  <h2><span class="n">13</span>How this emulator was made</h2>
   <p>The application was <b>entirely generated with AI</b>. The maker gave the instructions, tried every version in Visual Studio and reported what was wrong. The reference was the MAME driver of the DAI (<code>src/mame/dai</code>).</p>
 
   <div class="timeline">
@@ -327,7 +360,7 @@
 </section>
 
 <section id="bouwen">
-  <h2><span class="n">12</span>Building and testing</h2>
+  <h2><span class="n">14</span>Building and testing</h2>
 <pre><code>dotnet run  --project src/DAI.Emulator.Desktop/DAI.Emulator.Desktop.csproj
 dotnet test tests/DAI.Emulator.Tests/DAI.Emulator.Tests.csproj</code></pre>
   <p class="muted">Requires: the .NET 10 SDK. The folders <code>ROMs</code> and <code>SD-kaart</code> are next to the program. The version number comes from <code>&lt;Version&gt;</code> in the csproj file and is shown in the title bar.</p>

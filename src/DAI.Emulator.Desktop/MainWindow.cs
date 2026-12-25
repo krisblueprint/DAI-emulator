@@ -43,7 +43,7 @@ public sealed class MainWindow : Window
         var bottom = new DockPanel();
         var leds = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 2), VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(leds, Dock.Right); bottom.Children.Add(leds);
-        cassetteLed = AddLed(leds, "Cassette"); diskLeds[0] = AddLed(leds, "Disk 0"); diskLeds[1] = AddLed(leds, "Disk 1"); sdLed = AddLed(leds, "SD-DOS");
+        cassetteLed = AddLed(leds, "Cassette"); diskLeds[0] = AddLed(leds, "Disk 0"); diskLeds[1] = AddLed(leds, "Disk 1"); sdLed = AddLed(leds, "SD-DOS"); memoLed = AddLed(leds, "Memocom");
         bottom.Children.Add(status);
         DockPanel.SetDock(bottom, Dock.Bottom); root.Children.Add(bottom);
         root.Children.Add(new Border { Background = Brushes.Black, Child = new Viewbox { Stretch = Stretch.Uniform, Child = screen } });
@@ -106,6 +106,23 @@ public sealed class MainWindow : Window
         AddItem(sdMenu, "SD-kaart (map) kiezen...", async () => await ChooseSdFolderAsync());
         AddItem(sdMenu, "SD-kaart (map) openen", () => OpenSdFolder());
 
+        var memoMenu = AddMenu(menu, "Memocom");
+        memoBox = AddCheck(memoMenu, "Memocom aangesloten", false,
+            "Memocom MDCR-D (Philips mini-cassetterecorder): ROM op de X-bus (F000) en recorder via de DCE-bus. Kan niet tegelijk met de diskdrive of SD-DOS. Klik daarna op Reset om opnieuw op te starten.");
+        memoMenu.Items.Add(new Separator());
+        AddItem(memoMenu, "Tape laden...", async () => await LoadMdcrTapeAsync(0));
+        AddItem(memoMenu, "Tape nieuw (leeg)", () => NewMdcrTape(0));
+        AddItem(memoMenu, "Tape opslaan als...", async () => await SaveMdcrTapeAsAsync(0));
+        mdcrEject[0] = AddItem(memoMenu, "Tape uitwerpen", () => EjectMdcrTape(0));
+        mdcrEject[0].IsEnabled = false;
+
+        var printerMenu = AddMenu(menu, "Printer");
+        printerBox = AddCheck(printerMenu, "Printer aangesloten (RS232)", Settings().GetValueOrDefault("printer") == "1",
+            "Een printer op de seriële RS232-uitgang. Alles wat de DAI naar RS232 stuurt verschijnt op het papier (standaard is dat alles wat op het scherm komt; /D zet het uit, /S weer aan).");
+        machine.Printer.Connected = printerBox.IsChecked;
+        printerMenu.Items.Add(new Separator());
+        AddItem(printerMenu, "Papier tonen...", ShowPaper);
+
         var optionsMenu = AddMenu(menu, "Opties");
         fastBox = AddCheck(optionsMenu, "Snel laden (cassette en disk)", false,
             "Laat de emulator zo snel mogelijk draaien zolang de cassettemotor loopt of de diskdrive bezig is.");
@@ -133,7 +150,7 @@ public sealed class MainWindow : Window
         diskSoundBox = AddCheck(optionsMenu, "Diskettegeluid", true,
             "Het getik van de diskdrive tijdens het laden: kopstappen en sectoren (gesynthetiseerd, zonder motorgeluid).");
         soundBox = AddCheck(optionsMenu, "Cassettegeluid", true,
-            "Speelt het cassettesignaal af tijdens het laden (niet bij snel laden).");
+            "Speelt het cassettesignaal af tijdens het laden (niet bij snel laden). Ook het motor- en datageluid van de Memocom-recorder.");
 
         optionsMenu.Items.Add(new Separator());
         var keyboardMenu = new MenuItem { Header = T("Toetsenbord"), Focusable = false };
@@ -165,6 +182,7 @@ public sealed class MainWindow : Window
         AddItem(romMenu, "Laad tekenset...", async () => await OpenCharacterRomAsync());
         AddItem(romMenu, "Laad disk-firmware...", async () => await LoadDiskFirmwareAsync());
         AddItem(romMenu, "Laad SD-DOS-ROM...", async () => await LoadSdRomAsync());
+        AddItem(romMenu, "Laad Memocom-ROM...", async () => await LoadMemocomRomAsync());
 
         MarkLanguage();
         DaiText.LanguageChanged += ApplyLanguage;
@@ -202,6 +220,7 @@ public sealed class MainWindow : Window
             }
             machine.DiskConnected = diskBox.IsChecked == true;
             if (machine.DiskConnected && sdBox.IsChecked == true) sdBox.IsChecked = false;      // only one X-bus storage method at a time
+            if (machine.DiskConnected && memoBox.IsChecked == true) memoBox.IsChecked = false;
             if (!restoringSettings) bootedWithoutDisk = false;            // switching the drive on a running DAI: no red LED
             SaveSetting("diskConnected", machine.DiskConnected ? "1" : "0");
             if (restoringSettings) return;
@@ -219,6 +238,7 @@ public sealed class MainWindow : Window
                 return;
             }
             if (sdBox.IsChecked == true && diskBox.IsChecked == true) diskBox.IsChecked = false;   // only one X-bus storage method at a time
+            if (sdBox.IsChecked == true && memoBox.IsChecked == true) memoBox.IsChecked = false;
             machine.SdConnected = sdBox.IsChecked == true;
             if (machine.SdConnected) EnsureSdFolder();
             SaveSetting("sdConnected", machine.SdConnected ? "1" : "0");
@@ -226,10 +246,38 @@ public sealed class MainWindow : Window
             StatusText = machine.SdConnected ? "SD-DOS aangesloten (kaart = map " + machine.Sd.Folder + "). Klik op Reset om op te starten." : "SD-DOS losgekoppeld. Klik op Reset om op te starten.";
         });
 
+        OnCheck(memoBox, () =>
+        {
+            if (memoBox.IsChecked == true && machine.Memocom.Rom is null) FindMemocomRomInRomFolders();
+            if (memoBox.IsChecked == true && machine.Memocom.Rom is null)
+            {
+                memoBox.IsChecked = false;
+                StatusText = "Geen Memocom-ROM gevonden in de map ROMs. Laad hem via het menu ROM's > Laad Memocom-ROM...";
+                machine.Log.Warn("Memocom", "Geen Memocom-ROM gevonden (gezocht in: " + string.Join("; ", SdRomSearchFolders()) + ")");
+                return;
+            }
+            if (memoBox.IsChecked == true && diskBox.IsChecked == true) diskBox.IsChecked = false;
+            if (memoBox.IsChecked == true && sdBox.IsChecked == true) sdBox.IsChecked = false;
+            machine.MemocomConnected = memoBox.IsChecked == true;
+            SaveSetting("memocomConnected", machine.MemocomConnected ? "1" : "0");
+            if (restoringSettings) return;
+            StatusText = machine.MemocomConnected ? "Memocom aangesloten. Klik op Reset om op te starten." : "Memocom losgekoppeld. Klik op Reset om op te starten.";
+        });
+
+        OnCheck(printerBox, () =>
+        {
+            machine.Printer.Connected = printerBox.IsChecked == true;
+            SaveSetting("printer", machine.Printer.Connected ? "1" : "0");
+            paperWindow?.SetConnected(machine.Printer.Connected);
+            if (restoringSettings) return;
+            if (machine.Printer.Connected) { ShowPaper(); StatusText = "Printer aangesloten. Wat de DAI naar de seriële poort stuurt verschijnt op het papier."; }
+            else StatusText = "Printer losgekoppeld.";
+        });
+
         status.PropertyChanged += (_, e) => { if (e.Property == TextBlock.TextProperty && !relabelling && statusSource is { Length: > 0 } t) LogStatus(t); };
         machine.Log.Added += (_, _) => UpdateLogButton();
         runTimer.Tick += (_, _) => RunSlice();
-        Closed += (_, _) => { logWindow?.Close(); runTimer.Stop(); cassetteSound.Dispose(); SaveDirtyDisks(); };
+        Closed += (_, _) => { logWindow?.Close(); paperWindow?.Close(); runTimer.Stop(); cassetteSound.Dispose(); SaveDirtyDisks(); SaveDirtyMdcr(); };
         Deactivated += (_, _) => { machine.Keyboard.ReleaseAll(); autoKeys.Clear(); };
         AddHandler(KeyDownEvent, (_, e) => OnDaiKey(e, true), RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, (_, e) => OnDaiKey(e, false), RoutingStrategies.Tunnel);
@@ -414,6 +462,7 @@ public sealed class MainWindow : Window
             romOrigin = "handmatig gekozen";
             RestoreDiskSettings();
             RestoreSdSettings();
+            RestoreMemocomSettings();
             restoringSettings = true;
             try { if (Settings().GetValueOrDefault("am9511") == "1") apuBox.IsChecked = true; } finally { restoringSettings = false; }
             if (machine.Rom is not null) { machine.Reset(); StartRun(); }          // the DAI boots straight away
@@ -442,6 +491,12 @@ public sealed class MainWindow : Window
             var sdFiles = list.Where(f => IsSdDosName(f.Name) && f.Data.Length >= 2048 && f.Data.Length <= 65536).ToList();
             foreach (var f in sdFiles) list.Remove(f);
             if (initial && machine.Sd.Rom is null) foreach (var f in sdFiles) if (AttachSdRom(f.Data, f.Name)) break;
+        }
+        foreach (var list in new[] { rootFiles, setFiles })
+        {
+            var memoFiles = list.Where(f => IsMemocomName(f.Name) && f.Data.Length >= 2048 && f.Data.Length <= 65536).ToList();
+            foreach (var f in memoFiles) list.Remove(f);
+            if (initial && machine.Memocom.Rom is null) foreach (var f in memoFiles) if (AttachMemocomRom(f.Data, f.Name)) break;
         }
         var notes = new List<string>();
         if (initial)
@@ -505,7 +560,7 @@ public sealed class MainWindow : Window
     private static readonly IBrush LedRed = new SolidColorBrush(Color.FromRgb(0xFF, 0x30, 0x30));
     private static readonly IBrush LedOff = new SolidColorBrush(Color.FromRgb(0x5A, 0x5A, 0x5A));
     private static readonly IBrush RingBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xB0, 0x00));
-    private Avalonia.Controls.Shapes.Ellipse cassetteLed = null!, sdLed = null!;
+    private Avalonia.Controls.Shapes.Ellipse cassetteLed = null!, sdLed = null!, memoLed = null!;
     private long ledSdTransfers;
     private readonly long[] diskLastActive = new long[2];
     private const long RingHoldMs = 5000;                       // the DOS leaves the drive motor running after a load: the ring only stays while the drive was recently busy
@@ -587,6 +642,18 @@ public sealed class MainWindow : Window
             sdOn = tx != ledSdTransfers; ledSdTransfers = tx;
             sdBusy = machine.Sd.Busy;
         }
+        bool memoOn = false, memoBusy = false;
+        if (running && machine.MemocomConnected && machine.Memocom.Rom is not null)
+        {
+            long reads = machine.Memocom.NoTapeReads;
+            if (reads - lastNoTapeReads > 200 && machine.Memocom.Drives[0].Tape is null) StatusText = "Memocom: er zit geen tape in de recorder. Laad een tape of kies 'Tape nieuw (leeg)' (druk op BREAK om het commando af te breken).";
+            lastNoTapeReads = reads;
+            long bits = machine.Memocom.Drives.Sum(x => x.BitsWritten);
+            memoOn = bits != ledMdcrBits; ledMdcrBits = bits;
+            memoBusy = machine.Memocom.Drives.Any(x => x.Moving);
+        }
+        SetLed(memoLed, memoOn);
+        SetRing(memoLed, memoBusy);
         SetLed(sdLed, sdOn);
         SetRing(sdLed, sdBusy);
     }
@@ -709,6 +776,43 @@ public sealed class MainWindow : Window
         bool ready = machine.Cassette.HasRecording && !machine.Cassette.MotorOn;
         if (saveTapeButton.IsEnabled != ready) saveTapeButton.IsEnabled = ready;
     }
+    private MenuItem printerBox = null!;
+    private PaperWindow? paperWindow;
+
+    /// <summary>Opens the window with the paper of the virtual printer.</summary>
+    private void ShowPaper()
+    {
+        if (paperWindow is not null) { paperWindow.Activate(); return; }
+        paperWindow = new PaperWindow(machine.Printer, on => printerBox.IsChecked = on, async () => await SavePaperAsync(), async () => await PrintPaperAsync());
+        paperWindow.Closed += (_, _) => paperWindow = null;
+        paperWindow.Show(this);
+    }
+
+    private async Task SavePaperAsync()
+    {
+        try
+        {
+            if (machine.Printer.IsEmpty) { StatusText = "Er staat niets op het papier."; return; }
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions {
+                Title = T("Papier opslaan"), SuggestedFileName = "dai-papier.txt", DefaultExtension = "txt",
+                FileTypeChoices = new[] { new FilePickerFileType(T("Tekstbestand")) { Patterns = Pat("txt") } } });
+            if (file is null) return;
+            var bytes = new System.Text.UTF8Encoding(false).GetBytes(machine.Printer.Text.Replace("\f", "\n").Replace("\n", Environment.NewLine));
+            await using var output = await file.OpenWriteAsync();
+            output.SetLength(0);
+            await output.WriteAsync(bytes);
+            StatusText = $"Papier opgeslagen: {file.Name}";
+        }
+        catch (Exception ex) { StatusText = "Opslaan mislukt: " + ex.Message; }
+    }
+
+    private async Task PrintPaperAsync()
+    {
+        if (machine.Printer.IsEmpty) { StatusText = "Er staat niets op het papier."; return; }
+        string? error = await PrinterService.PrintAsync(machine.Printer.Text, Settings().GetValueOrDefault("printerName"));
+        StatusText = error is null ? "Naar de printer gestuurd." : "Afdrukken mislukt: " + error;
+    }
+
     private LogWindow? logWindow;
     private bool lastCassetteMotor, lastDiskMotor;
 
@@ -887,7 +991,7 @@ public sealed class MainWindow : Window
         UpdateLeds(false);
     }
 
-    private MenuItem fastBox = null!, soundBox = null!, diskBox = null!, apuBox = null!, sdBox = null!;
+    private MenuItem fastBox = null!, soundBox = null!, diskBox = null!, apuBox = null!, sdBox = null!, memoBox = null!;
     private readonly CassetteSound cassetteSound = new();
     private readonly float[] audioBuffer = new float[8192];
     private readonly float[] daiAudio = new float[8192];
@@ -938,6 +1042,7 @@ public sealed class MainWindow : Window
 
     private bool lastDaiSilent = true;
     private readonly DaiDiskSound diskSound = new();
+    private readonly DaiMdcrSound mdcrSound = new();
     private long lastSteps, lastTransfers;
     private MenuItem diskSoundBox = null!;
     private MenuItem daiSoundBox = null!;
@@ -1000,6 +1105,23 @@ public sealed class MainWindow : Window
                             m = count; diskActive = steps > 0 || sectors > 0 || dk.Fdc.Busy;
                         }
                     }
+                    if (soundBox.IsChecked == true && machine.MemocomConnected && machine.Memocom.Rom is not null)
+                    {
+                        var mdrv = machine.Memocom.Drives[0];
+                        if (mdrv.Moving || mdcrSound.Audible)
+                        {
+                            int count = m > 0 ? m : 882;
+                            bool onData = false;
+                            if (mdrv.Tape is { } mt)
+                            {
+                                int p0 = (int)mdrv.Position;
+                                for (int k = 0; k < 120 && !onData; k += 6) { int q = mdrv.Forward ? p0 + k : p0 - k; if (q >= 0 && q < mt.Data.Length && mt.Data[q] != DaiMdcrTape.Gap) onData = true; }
+                            }
+                            if (m == 0) Array.Clear(daiAudio, 0, count);
+                            mdcrSound.Mix(daiAudio, count, mdrv.Moving, !mdrv.Forward, onData, mdrv.Writing);
+                            m = count; diskActive = true;
+                        }
+                    }
                     if (m > 0)
                     {
                         bool silent = !diskActive;
@@ -1013,7 +1135,7 @@ public sealed class MainWindow : Window
             UpdateLeds();
             LogMotors();
             UpdateSaveButton();
-            if (++diskCheckCounter >= 100) { diskCheckCounter = 0; if (machine.Disk is { Fdc.Busy: false }) SaveDirtyDisks(); }
+            if (++diskCheckCounter >= 100) { diskCheckCounter = 0; if (machine.Disk is { Fdc.Busy: false }) SaveDirtyDisks(); if (!machine.Memocom.Drives.Any(x => x.Moving)) SaveDirtyMdcr(); }
         }
         catch (Exception ex)
         {
@@ -1185,6 +1307,9 @@ public sealed class MainWindow : Window
 
     private readonly DaiHfeImage?[] diskImages = new DaiHfeImage?[2];
     private readonly string?[] diskPaths = new string?[2];
+    private long ledMdcrBits, lastNoTapeReads;
+    private readonly MenuItem[] mdcrEject = new MenuItem[4];
+    private readonly string?[] mdcrPaths = new string?[4];
     private int diskCheckCounter;
 
     // ---- SD-DOS (SD card on the X-bus) ---------------------------------------------------------------------------
@@ -1311,6 +1436,174 @@ public sealed class MainWindow : Window
             }
         }
         finally { restoringSettings = false; }
+    }
+
+    // ---- Memocom MDCR-D (mini cassette recorder on the X-bus / DCE bus) ---------------------------------------------
+
+    private static bool IsMemocomName(string name) => name.ToLowerInvariant().Replace(" ", "").Replace("_", "-").Contains("memocom");
+
+    private void FindMemocomRomInRomFolders()
+    {
+        foreach (var dir in SdRomSearchFolders())
+            foreach (var path in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+            {
+                if (!IsMemocomName(Path.GetFileName(path))) continue;
+                try
+                {
+                    var data = File.ReadAllBytes(path);
+                    if (data.Length < 2048 || data.Length > 65536) continue;
+                    if (AttachMemocomRom(data, path)) return;
+                }
+                catch (Exception ex) { machine.Log.Warn("Memocom", $"{path}: {ex.Message}"); }
+            }
+    }
+
+    private bool AttachMemocomRom(byte[] image, string name)
+    {
+        try
+        {
+            if (name.EndsWith(".hex", StringComparison.OrdinalIgnoreCase))
+            {
+                try { image = DaiRomSetLoader.Decode(image, 2048, true); } catch (FormatException) { }
+            }
+            machine.LoadMemocomRom(image);
+        }
+        catch (Exception ex) { machine.Log.Warn("Memocom", $"{name} overgeslagen: {ex.Message}"); return false; }
+        machine.Log.Info("Memocom", $"Memocom-ROM geladen: {name} ({image.Length} bytes, SHA256 {ShortHash(image)})");
+        return true;
+    }
+
+    private async Task LoadMemocomRomAsync()
+    {
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions {
+                Title = T("Kies de Memocom-ROM (EPROM van 2 KB, BIN of HEX)"), AllowMultiple = false });
+            if (files.Count == 0) return;
+            await using var input = await files[0].OpenReadAsync();
+            using var buffer = new MemoryStream();
+            await input.CopyToAsync(buffer);
+            if (!AttachMemocomRom(buffer.ToArray(), files[0].Name)) { StatusText = "Dat bestand is geen Memocom-ROM (zie het logvenster)."; return; }
+            var path = files[0].TryGetLocalPath();
+            if (path is not null) SaveSetting("memocomRom", path);
+            StatusText = $"Memocom-ROM '{files[0].Name}' geladen. Zet 'Memocom aangesloten' aan en klik op Reset.";
+        }
+        catch (Exception ex) { StatusText = "Memocom-ROM niet geladen: " + ex.Message; }
+    }
+
+    private void RestoreMemocomSettings()
+    {
+        restoringSettings = true;
+        try
+        {
+            if (machine.Memocom.Rom is null) FindMemocomRomInRomFolders();
+            if (machine.Memocom.Rom is null && Settings().GetValueOrDefault("memocomRom") is { Length: > 0 } rom && File.Exists(rom))
+            {
+                try { AttachMemocomRom(File.ReadAllBytes(rom), rom); }
+                catch (Exception ex) { machine.Log.Warn("Memocom", "Memocom-ROM van vorige sessie niet geladen: " + ex.Message); }
+            }
+            if (Settings().GetValueOrDefault("memocomTape") is { Length: > 0 } tapePath && machine.Memocom.Drives[0].Tape is null)
+            {
+                if (!File.Exists(tapePath)) machine.Log.Warn("Memocom", $"De tape van de vorige sessie is niet gevonden: {tapePath}");
+                else
+                {
+                    try
+                    {
+                        using var input = File.OpenRead(tapePath);
+                        var tape = DaiMdcrTape.Load(input); tape.Path = tapePath;
+                        InsertMdcrTape(0, tape, tapePath);
+                        machine.Log.Info("Memocom", $"Tape van de vorige sessie geladen: {tapePath}");
+                    }
+                    catch (Exception ex) { machine.Log.Warn("Memocom", $"Tape van de vorige sessie niet geladen: {ex.Message}"); }
+                }
+            }
+            if (Settings().GetValueOrDefault("memocomConnected") == "1" && diskBox.IsChecked != true && sdBox.IsChecked != true)
+            {
+                if (machine.Memocom.Rom is null) machine.Log.Warn("Memocom", "Memocom was aangesloten in de vorige sessie, maar er is geen Memocom-ROM geladen.");
+                else memoBox.IsChecked = true;
+            }
+        }
+        finally { restoringSettings = false; }
+    }
+
+    private void InsertMdcrTape(int drive, DaiMdcrTape tape, string? path)
+    {
+        SaveDirtyMdcr();
+        machine.Memocom.Drives[drive].Insert(tape);
+        mdcrPaths[drive] = path;
+        mdcrEject[drive].IsEnabled = true;
+        if (drive == 0) SaveSetting("memocomTape", path ?? "");      // an unsaved new tape cannot be remembered
+    }
+
+    private async Task LoadMdcrTapeAsync(int drive)
+    {
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions {
+                Title = T("Kies een Memocom-tape (.mdcr)"), AllowMultiple = false });
+            if (files.Count == 0) return;
+            await using var input = await files[0].OpenReadAsync();
+            using var buffer = new MemoryStream();
+            await input.CopyToAsync(buffer);
+            buffer.Position = 0;
+            var tape = DaiMdcrTape.Load(buffer);
+            var path = files[0].TryGetLocalPath();
+            tape.Path = path;
+            InsertMdcrTape(drive, tape, path);
+            StatusText = $"Tape '{files[0].Name}' in recorder {drive}.";
+        }
+        catch (Exception ex) { StatusText = "Tape niet geladen: " + ex.Message; }
+    }
+
+    private void NewMdcrTape(int drive)
+    {
+        var tape = new DaiMdcrTape { Dirty = true };
+        InsertMdcrTape(drive, tape, null);
+        StatusText = $"Lege tape in recorder {drive}. Gebruik 'Tape opslaan als...' om hem te bewaren.";
+    }
+
+    private async Task SaveMdcrTapeAsAsync(int drive)
+    {
+        var tape = machine.Memocom.Drives[drive].Tape;
+        if (tape is null) { StatusText = $"Recorder {drive} is leeg."; return; }
+        try
+        {
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions {
+                Title = T("Tape opslaan"), SuggestedFileName = "tape" + drive + ".mdcr", DefaultExtension = "mdcr" });
+            if (file is null) return;
+            await using (var output = await file.OpenWriteAsync()) { output.SetLength(0); tape.Save(output); }
+            tape.Path = file.TryGetLocalPath(); tape.Dirty = false; mdcrPaths[drive] = tape.Path;
+            if (drive == 0) SaveSetting("memocomTape", tape.Path ?? "");
+            StatusText = $"Tape opgeslagen: {file.Name}.";
+        }
+        catch (Exception ex) { StatusText = "Tape niet opgeslagen: " + ex.Message; }
+    }
+
+    private void EjectMdcrTape(int drive)
+    {
+        SaveDirtyMdcr();
+        machine.Memocom.Drives[drive].Eject();
+        mdcrPaths[drive] = null;
+        mdcrEject[drive].IsEnabled = false;
+        if (drive == 0) SaveSetting("memocomTape", "");
+        StatusText = $"Recorder {drive} leeg.";
+    }
+
+    /// <summary>Writes changed tapes back to their .mdcr file (tapes without a file stay in memory until saved with 'opslaan als').</summary>
+    private void SaveDirtyMdcr()
+    {
+        for (int d = 0; d < 4; d++)
+        {
+            var tape = machine.Memocom.Drives[d].Tape;
+            if (tape is null || !tape.Dirty || mdcrPaths[d] is not { } path) continue;
+            try
+            {
+                using (var output = File.Create(path)) tape.Save(output);
+                tape.Dirty = false;
+                StatusText = $"Tape in recorder {d} bewaard ('{Path.GetFileName(path)}').";
+            }
+            catch (Exception ex) { StatusText = $"Tape in recorder {d} niet bewaard: " + ex.Message; }
+        }
     }
 
     private static bool IsDiskFirmwareName(string name)

@@ -91,6 +91,8 @@
   <a href="#cassette">Cassette</a>
   <a href="#disk">Lecteur de disquettes</a>
   <a href="#sd">SD-DOS</a>
+  <a href="#printer">Imprimante</a>
+  <a href="#memocom">Memocom</a>
   <a href="#toetsenbord">Clavier</a>
   <a href="#leds">Voyants</a>
   <a href="#valkuilen">Attention</a>
@@ -186,6 +188,8 @@
       <p>« Lecteur de disquettes connecté », et par lecteur (0 et 1) : <b>Charger le disque n (HFE)</b> et <b>Éjecter le disque n</b>.</p></div>
     <div class="card"><h3>SD-DOS</h3>
       <p>« SD-DOS connecté », Choisir la carte SD (dossier) et Ouvrir la carte SD (dossier).</p></div>
+    <div class="card"><h3>Imprimante</h3>
+      <p>&laquo;&nbsp;Imprimante connect&eacute;e (RS232)&nbsp;&raquo; et Afficher le papier. Effacer, Enregistrer en texte et Imprimer sont des boutons dans la fen&ecirc;tre Papier.</p></div>
     <div class="card"><h3>Options</h3>
       <p><b>Chargement rapide</b>, <b>CPU</b> (1x à 25x), <b>AM9511</b>, <b>Firmware</b>, son du DAI, des disquettes et de la cassette, <b>Clavier</b>, <b>Langue</b> et tout en bas <b>ROM</b>.</p></div>
     <div class="card"><h3>À propos</h3>
@@ -250,8 +254,37 @@
   <div class="callout"><b class="t">Fichiers texte</b>Un vrai SD-DOS ne lit pas les listings en texte brut, seulement du BASIC sous forme « tokenisée ». Ouvrez d'abord un tel listing avec <b>Cassette &gt; Charger</b> (ou collez-le), puis conservez-le dans le DAI avec <code>SAVE "NOM"</code>. La carte Memocom n'a pas été reproduite.</div>
 </section>
 
+<section id="printer">
+  <h2><span class="n">08</span>Imprimante</h2>
+  <p>Le DAI pouvait envoyer du texte &agrave; une imprimante par sa <b>sortie s&eacute;rie (RS232)</b>. L&rsquo;&eacute;mulateur a une imprimante virtuelle sur cette sortie&nbsp;: tout ce que le DAI envoie vers la RS232 appara&icirc;t sous forme de texte sur une feuille de &laquo;&nbsp;papier&nbsp;&raquo;.</p>
+  <ol class="steps">
+    <li>Cochez <b>Imprimante &gt; Imprimante connect&eacute;e (RS232)</b>. La fen&ecirc;tre <b>Papier</b> s&rsquo;ouvre.</li>
+    <li>Par d&eacute;faut, le DAI envoie aussi vers la RS232 tout ce qui s&rsquo;affiche &agrave; l&rsquo;&eacute;cran (c&rsquo;est le mode <code>/S</code>). Tapez par exemple <code>LIST</code>&nbsp;: le listing appara&icirc;t sur le papier.</li>
+    <li><code>/D</code> envoie la sortie &agrave; l&rsquo;&eacute;cran seulement (le papier reste vide), <code>/S</code> la renvoie &agrave; l&rsquo;&eacute;cran et &agrave; la RS232.</li>
+  </ol>
+  <h3>Ce que vous pouvez faire avec le papier</h3>
+  <ul>
+    <li><b>Effacer le papier</b> jette le texte. <b>Enregistrer en texte</b> l&rsquo;&eacute;crit dans un fichier texte.</li>
+    <li><b>Imprimer</b> envoie le texte &agrave; l&rsquo;imprimante par d&eacute;faut de votre ordinateur&nbsp;: sous Windows via PowerShell (<code>Out-Printer</code>), sous Linux via CUPS (<code>lp</code>). Pour une autre imprimante que celle par d&eacute;faut, ajoutez la ligne <code>printerName=NOM</code> dans <code>settings.ini</code>.</li>
+    <li>Les fins de ligne (CR, LF), le saut de page, le retour arri&egrave;re et la tabulation sont trait&eacute;s comme le ferait une imprimante. Les codes qui ne peuvent pas s&rsquo;afficher en texte, comme les caract&egrave;res graphiques, sont ignor&eacute;s.</li>
+  </ul>
+  <div class="callout"><b class="t">&Agrave; savoir</b>L&rsquo;imprimante fonctionne sur la sortie s&eacute;rie, pas sur l&rsquo;interface d&rsquo;imprimante parall&egrave;le de la carte DAI-DOS 1541. Le papier contient du texte simple, pas les codes de commande d&rsquo;origine. Tant que l&rsquo;imprimante n&rsquo;est pas connect&eacute;e, tout ce qui part vers la RS232 est perdu, comme avec un c&acirc;ble sans appareil. L&rsquo;envoi vers une vraie imprimante d&eacute;pend de votre syst&egrave;me et n&rsquo;a pas &eacute;t&eacute; test&eacute; partout.</div>
+</section>
+
+<section id="memocom">
+  <h2><span class="n">09</span>Memocom : enregistreurs à mini-cassette</h2>
+  <p>Le <b>Memocom MDCR-D</b> était un enregistreur pour mini-cassettes Philips. Il a sa propre ROM (2 Ko en F000, enfichée dans le bus X) et se raccorde par le bus DCE, comme le lecteur de disquettes et SD-DOS.</p>
+  <ol class="steps">
+    <li>Placez la ROM Memocom (<code>MEMOCOM.BIN</code> ou <code>.HEX</code>) dans le dossier <b>ROMs</b>, ou chargez-la via <b>Options &gt; ROM &gt; Charger la ROM Memocom...</b>. La ROM n'est pas fournie avec l'émulateur.</li>
+    <li>Cochez <b>Memocom &gt; Memocom connecté</b> et cliquez sur <b>Réinitialiser</b>. Incompatible avec le lecteur de disquettes et SD-DOS.</li>
+    <li>Choisissez <b>Memocom &gt; Nouvelle cassette (vide)</b> ou chargez un fichier de cassette (<code>.mdcr</code>). Enregistrez une nouvelle cassette avec <b>Enregistrer la cassette sous...</b> ; les cassettes qui ont un fichier sont enregistrées automatiquement à l'éjection ou à la fermeture.</li>
+    <li>Utilisez les commandes de l'extension BASIC Memocom : <code>SAVE "NOM"</code> (puis espace), <code>LOAD "NOM"</code>, <code>VERIFY</code>, <code>LOOK</code>, <code>REWIND</code>, <code>REWIND n</code>, <code>SKIP n</code>, <code>DCR n</code> (numéro d'enregistreur), <code>CAS</code> (retour à la cassette normale).</li>
+  </ol>
+  <div class="callout"><b class="t">Bon à savoir</b>Un fichier de cassette (<code>DAIMDCR1</code>) contient les 570&nbsp;000 cellules binaires d'une cassette de 95 secondes à 6000 bit/s. L'émulateur suit le comportement de la ROM d'origine, mais la manière dont le vrai DAI démarrait cette ROM n'est pas documentée : l'émulateur la démarre par l'autostart du bus DCE, comme SD-DOS. La vitesse de rembobinage est estimée. Tout a été testé avec la vraie ROM, mais pas avec tous les programmes.</div>
+</section>
+
 <section id="toetsenbord">
-  <h2><span class="n">08</span>Clavier et langue</h2>
+  <h2><span class="n">10</span>Clavier et langue</h2>
   <p>Le clavier du DAI ne ressemble pas à celui d'un PC moderne. Sous <b>Options &gt; Clavier</b>, il y a deux choix :</p>
   <div class="grid">
     <div class="card"><h3>Automatique <span class="muted">(par défaut)</span></h3>
@@ -271,8 +304,8 @@
 </section>
 
 <section id="leds">
-  <h2><span class="n">09</span>Les voyants en bas</h2>
-  <p>En bas à droite se trouvent quatre voyants : <b>Cassette</b>, <b>Disque 0</b>, <b>Disque 1</b> et <b>SD-DOS</b>.</p>
+  <h2><span class="n">11</span>Les voyants en bas</h2>
+  <p>En bas à droite se trouvent cinq voyants : <b>Cassette</b>, <b>Disque 0</b>, <b>Disque 1</b>, <b>SD-DOS</b> et <b>Memocom</b>.</p>
   <table>
     <tr><th>Aspect</th><th>Signification</th></tr>
     <tr><td><span class="led"></span>Gris</td><td>Au repos.</td></tr>
@@ -283,7 +316,7 @@
 </section>
 
 <section id="valkuilen">
-  <h2><span class="n">10</span>À quoi faire attention</h2>
+  <h2><span class="n">12</span>À quoi faire attention</h2>
   <div class="grid">
     <div class="card"><h3>Pas de ROM, pas de démarrage</h3><p>Si le jeu de ROM et le jeu de caractères manquent (par exemple parce que le dossier <code>ROMs</code> a été supprimé ou déplacé), l'émulateur reste sur le message « Chargez le jeu de ROM et le jeu de caractères ». Regardez dans le journal (Machine &gt; Journal) quelle ROM a été reconnue.</p></div>
     <div class="card"><h3>Changer le matériel = réinitialiser</h3><p>Vous modifiez AM9511, lecteur ou SD-DOS, puis vous réinitialisez. Voir <a href="#reset">le tableau</a>.</p></div>
@@ -297,7 +330,7 @@
 </section>
 
 <section id="gemaakt">
-  <h2><span class="n">11</span>Comment cet émulateur a été réalisé</h2>
+  <h2><span class="n">13</span>Comment cet émulateur a été réalisé</h2>
   <p>L'application a été <b>entièrement générée par IA</b>. Son auteur a donné les instructions, essayé chaque version dans Visual Studio et signalé ce qui n'allait pas. La référence était le pilote MAME du DAI (<code>src/mame/dai</code>).</p>
 
   <div class="timeline">
@@ -327,7 +360,7 @@
 </section>
 
 <section id="bouwen">
-  <h2><span class="n">12</span>Compiler et tester</h2>
+  <h2><span class="n">14</span>Compiler et tester</h2>
 <pre><code>dotnet run  --project src/DAI.Emulator.Desktop/DAI.Emulator.Desktop.csproj
 dotnet test tests/DAI.Emulator.Tests/DAI.Emulator.Tests.csproj</code></pre>
   <p class="muted">Prérequis : le SDK .NET 10. Les dossiers <code>ROMs</code> et <code>SD-kaart</code> se trouvent à côté du programme. Le numéro de version provient de <code>&lt;Version&gt;</code> dans le fichier csproj et s'affiche dans la barre de titre.</p>

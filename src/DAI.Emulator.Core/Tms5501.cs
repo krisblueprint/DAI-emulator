@@ -7,6 +7,10 @@ public sealed class Tms5501 : IMemoryMappedDevice {
     private readonly bool[] oneShot=new bool[5];
     private bool xi7,sense;
     public Func<byte,byte>? ReadKeyboard {get;set;}
+    /// <summary>Raised for every byte the firmware writes to the serial transmit buffer (RS232 output, e.g. a printer).</summary>
+    public event Action<byte>? SerialByteSent;
+    /// <summary>The last value written to the communication rate register (baud rate bits).</summary>
+    public byte RateRegister {get;private set;}
     void IMemoryMappedDevice.Tick(int cycles){}
     public byte Read(ushort address) {
         switch(address&15) {
@@ -23,7 +27,8 @@ public sealed class Tms5501 : IMemoryMappedDevice {
                 command=value;
                 if((value&1)!=0){Array.Clear(pending);Array.Clear(enabled);pending[5]=true;}
                 break;
-            case 6: pending[5]=true; break; // transmit completes immediately
+            case 5: RateRegister=value; break;
+            case 6: SerialByteSent?.Invoke(value); pending[5]=true; break; // transmit completes immediately (the byte goes to the serial device)
             case 7: output=value; ParallelOutput=value; break;
             case 8: InterruptMask=value; break;
             case >=9 and <=13: {

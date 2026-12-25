@@ -91,6 +91,8 @@
   <a href="#cassette">Cassette</a>
   <a href="#disk">Diskdrive</a>
   <a href="#sd">SD-DOS</a>
+  <a href="#printer">Printer</a>
+  <a href="#memocom">Memocom</a>
   <a href="#toetsenbord">Toetsenbord</a>
   <a href="#leds">Led's</a>
   <a href="#valkuilen">Let op</a>
@@ -186,6 +188,8 @@
       <p>&ldquo;Disk drive connected&rdquo;, en per drive (0 en 1): <b>Load disk n (HFE)</b> en <b>Eject disk n</b>.</p></div>
     <div class="card"><h3>SD-DOS</h3>
       <p>&ldquo;SD-DOS connected&rdquo;, SD-kaart (map) kiezen en SD-kaart (map) openen.</p></div>
+    <div class="card"><h3>Printer</h3>
+      <p>&ldquo;Printer aangesloten (RS232)&rdquo; en Papier tonen. Wissen, Opslaan als tekst en Afdrukken staan als knoppen in het venster Papier.</p></div>
     <div class="card"><h3>Options</h3>
       <p><b>Fast loading</b>, <b>CPU</b> (1x tot 25x), <b>AM9511</b>, <b>Firmware</b>, DAI-, disk- en cassettegeluid, <b>Keyboard</b>, <b>Language</b> en onderaan <b>ROMs</b>.</p></div>
     <div class="card"><h3>About</h3>
@@ -250,8 +254,37 @@
   <div class="callout"><b class="t">Tekstbestanden</b>Echte SD-DOS leest geen platte tekstlistings, alleen BASIC in getokeniseerde vorm. Open zo'n listing eerst met <b>Cassette &gt; Load</b> (of plak hem) en bewaar hem dan in de DAI met <code>SAVE "NAAM"</code>. De Memocom-kaart is niet nagebouwd.</div>
 </section>
 
+<section id="printer">
+  <h2><span class="n">08</span>Printer</h2>
+  <p>De DAI kon tekst naar een printer sturen via zijn <b>seri&euml;le (RS232) uitgang</b>. De emulator heeft op die uitgang een virtuele printer: alles wat de DAI naar RS232 stuurt verschijnt als tekst op een vel &ldquo;papier&rdquo;.</p>
+  <ol class="steps">
+    <li>Vink <b>Printer &gt; Printer aangesloten (RS232)</b> aan. Het venster <b>Papier</b> opent.</li>
+    <li>Standaard stuurt de DAI alles wat op het scherm komt ook naar RS232 (dat is de stand <code>/S</code>). Typ bijvoorbeeld <code>LIST</code>: het programmalisting verschijnt op het papier.</li>
+    <li><code>/D</code> stuurt de uitvoer alleen naar het scherm (het papier blijft leeg), <code>/S</code> zet scherm en RS232 weer aan.</li>
+  </ol>
+  <h3>Wat je met het papier kunt doen</h3>
+  <ul>
+    <li><b>Papier wissen</b> gooit de tekst weg. <b>Opslaan als tekst</b> schrijft ze naar een tekstbestand.</li>
+    <li><b>Afdrukken</b> stuurt de tekst naar de standaardprinter van je computer: op Windows via PowerShell (<code>Out-Printer</code>), op Linux via CUPS (<code>lp</code>). Wil je een andere printer dan de standaard, zet dan de regel <code>printerName=NAAM</code> in <code>settings.ini</code>.</li>
+    <li>Regeleinden (CR, LF), paginawissel, backspace en tab worden verwerkt zoals een printer dat doet. Codes die niet als tekst te tonen zijn, zoals grafische tekens, worden overgeslagen.</li>
+  </ul>
+  <div class="callout"><b class="t">Goed om te weten</b>De printer werkt op de seri&euml;le uitgang, niet op de parallelle printerinterface van de DAI-DOS 1541-kaart. Op het papier staat gewone tekst, geen originele printerbesturingscodes. Zolang de printer niet aangesloten is, gaat alles wat naar RS232 gestuurd wordt verloren, zoals bij een kabel zonder apparaat. Het doorsturen naar een echte printer hangt af van je systeem en is niet overal getest.</div>
+</section>
+
+<section id="memocom">
+  <h2><span class="n">09</span>Memocom: mini-cassetterecorders</h2>
+  <p>De <b>Memocom MDCR-D</b> was een recorder voor Philips-minicassettes. Hij heeft een eigen ROM (2 KB op F000, ingeplugd in de X-bus) en wordt via de DCE-bus aangesloten, net zoals de diskdrive en SD-DOS.</p>
+  <ol class="steps">
+    <li>Zet de Memocom-ROM (<code>MEMOCOM.BIN</code> of <code>.HEX</code>) in de map <b>ROMs</b>, of laad hem via <b>Opties &gt; ROM's &gt; Laad Memocom-ROM...</b>. De ROM zit niet bij de emulator.</li>
+    <li>Vink <b>Memocom &gt; Memocom aangesloten</b> aan en klik op <b>Reset</b>. Dit kan niet samen met de diskdrive of SD-DOS.</li>
+    <li>Kies <b>Memocom &gt; Tape nieuw (leeg)</b> of laad een tapebestand (<code>.mdcr</code>). Bewaar een nieuwe tape met <b>Tape opslaan als...</b>; tapes met een bestand worden automatisch bewaard bij uitwerpen of afsluiten.</li>
+    <li>Gebruik de commando's van de Memocom-BASIC-uitbreiding: <code>SAVE "NAAM"</code> (daarna spatie), <code>LOAD "NAAM"</code>, <code>VERIFY</code>, <code>LOOK</code>, <code>REWIND</code>, <code>REWIND n</code>, <code>SKIP n</code>, <code>DCR n</code> (recordernummer), <code>CAS</code> (terug naar de gewone cassette).</li>
+  </ol>
+  <div class="callout"><b class="t">Goed om te weten</b>Een tapebestand (<code>DAIMDCR1</code>) bewaart de 570&nbsp;000 bitcellen van een tape van 95 seconden aan 6000 bit/s. De emulator volgt het gedrag van de originele ROM, maar hoe de echte DAI die ROM startte is niet gedocumenteerd: de emulator start hem via de autostart van de DCE-bus, zoals bij SD-DOS. De terugspoelsnelheid van de tape is geschat. Alles is getest met de echte ROM, maar niet met elk programma.</div>
+</section>
+
 <section id="toetsenbord">
-  <h2><span class="n">08</span>Toetsenbord en taal</h2>
+  <h2><span class="n">10</span>Toetsenbord en taal</h2>
   <p>Het toetsenbord van de DAI lijkt niet op dat van een moderne pc. Onder <b>Options &gt; Keyboard</b> zijn er twee keuzes:</p>
   <div class="grid">
     <div class="card"><h3>Automatic <span class="muted">(standaard)</span></h3>
@@ -271,8 +304,8 @@
 </section>
 
 <section id="leds">
-  <h2><span class="n">09</span>De led's onderaan</h2>
-  <p>Rechtsonder staan vier led's: <b>Cassette</b>, <b>Disk 0</b>, <b>Disk 1</b> en <b>SD-DOS</b>.</p>
+  <h2><span class="n">11</span>De led's onderaan</h2>
+  <p>Rechtsonder staan vijf led's: <b>Cassette</b>, <b>Disk 0</b>, <b>Disk 1</b>, <b>SD-DOS</b> en <b>Memocom</b>.</p>
   <table>
     <tr><th>Weergave</th><th>Betekenis</th></tr>
     <tr><td><span class="led"></span>Grijs</td><td>Rust.</td></tr>
@@ -283,7 +316,7 @@
 </section>
 
 <section id="valkuilen">
-  <h2><span class="n">10</span>Waar je op moet letten</h2>
+  <h2><span class="n">12</span>Waar je op moet letten</h2>
   <div class="grid">
     <div class="card"><h3>Geen ROM, geen start</h3><p>Ontbreken de ROM-set en de tekenset (bijvoorbeeld omdat de map <code>ROMs</code> verwijderd of verplaatst is), dan blijft de emulator op de melding &ldquo;Laad de ROM-set en de tekenset&rdquo;. Kijk in het log (Machine &gt; Log) welke ROM herkend werd.</p></div>
     <div class="card"><h3>Hardware wijzigen = resetten</h3><p>AM9511, diskdrive en SD-DOS pas je aan en daarna reset je. Zie <a href="#reset">de tabel</a>.</p></div>
@@ -297,7 +330,7 @@
 </section>
 
 <section id="gemaakt">
-  <h2><span class="n">11</span>Hoe deze emulator gemaakt werd</h2>
+  <h2><span class="n">13</span>Hoe deze emulator gemaakt werd</h2>
   <p>De applicatie is <b>volledig met AI gegenereerd</b>. De maker gaf de opdrachten, probeerde elke versie uit in Visual Studio en meldde wat er niet klopte. De referentie was de MAME-driver van de DAI (<code>src/mame/dai</code>).</p>
 
   <div class="timeline">
@@ -327,7 +360,7 @@
 </section>
 
 <section id="bouwen">
-  <h2><span class="n">12</span>Bouwen en testen</h2>
+  <h2><span class="n">14</span>Bouwen en testen</h2>
 <pre><code>dotnet run  --project src/DAI.Emulator.Desktop/DAI.Emulator.Desktop.csproj
 dotnet test tests/DAI.Emulator.Tests/DAI.Emulator.Tests.csproj</code></pre>
   <p class="muted">Vereist: de .NET 10 SDK. De map <code>ROMs</code> en de map <code>SD-kaart</code> staan naast het programma. Het versienummer komt uit <code>&lt;Version&gt;</code> in het csproj-bestand en staat in de titelbalk.</p>
