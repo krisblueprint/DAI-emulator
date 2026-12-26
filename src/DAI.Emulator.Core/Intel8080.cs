@@ -18,6 +18,8 @@ public sealed class Intel8080
     public bool Z, S, P, CY, AC, Halted, InterruptsEnabled;
     private int eiDelay;
     public long Cycles { get; private set; }
+    /// <summary>Number of interrupts the CPU has accepted (the debugger watches this).</summary>
+    public long InterruptCount { get; private set; }
     public Intel8080(ICpuBus bus) => this.bus = bus;
 
     // ---- 8085 extensions (RIM, SIM and the RST 5.5/6.5/7.5 inputs); off for the DAI's own 8080 ----
@@ -47,7 +49,7 @@ public sealed class Intel8080
         else if(Rst65Level&&!mask65)vector=0x34;
         else if(Rst55Level&&!mask55)vector=0x2C;
         else return 0;
-        InterruptsEnabled=false;eiDelay=0;Halted=false;Push(PC);PC=vector;
+        InterruptCount++;InterruptsEnabled=false;eiDelay=0;Halted=false;Push(PC);PC=vector;
         Cycles+=12;bus.Tick(12);return 12;
     }
     public void Reset() { A=B=C=D=E=H=L=0; PC=SP=0; Z=S=P=CY=AC=Halted=InterruptsEnabled=false;eiDelay=0;Cycles=0;rst75Latch=false;mask55=mask65=mask75=true;Sod=false; }
@@ -74,7 +76,7 @@ public sealed class Intel8080
     private void Arithmetic(int op,byte value) { switch(op) {case 0:Add(value);break;case 1:Add(value,CY?1:0);break;case 2:Sub(value);break;case 3:Sub(value,CY?1:0);break;case 4:Logic(value,0);break;case 5:Logic(value,1);break;case 6:Logic(value,2);break;case 7:Compare(value);break;} }
     public bool RequestInterrupt(byte rstVector) {
         if(!InterruptsEnabled || rstVector>7)return false;
-        InterruptsEnabled=false;eiDelay=0;Halted=false;Push(PC);PC=(ushort)(rstVector*8);Cycles+=11;bus.Tick(11);return true;
+        InterruptCount++;InterruptsEnabled=false;eiDelay=0;Halted=false;Push(PC);PC=(ushort)(rstVector*8);Cycles+=11;bus.Tick(11);return true;
     }
     public int Step() {
         if(Is8085){int irq=Service8085Interrupt();if(irq!=0)return irq;}

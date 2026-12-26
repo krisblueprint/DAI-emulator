@@ -153,11 +153,20 @@ public sealed class DaiMachine {
         ApplyXbus();sdWatch=false;memoWatch=false;sdStart=Clock.TotalCycles;if(sdConnected&&Sd.Rom is not null)Sd.Reset();if(memocomConnected&&Memocom.Rom is not null)Memocom.Reset();
         Controller.InterruptMask=0;
         Bus.EnableBootShadow();
+        Resetted?.Invoke();
     }
+    /// <summary>Raised at the end of every <see cref="Reset"/> (the debugger forgets its call stack).</summary>
+    public event Action? Resetted;
     /// <summary>Advances only the timer and sound circuit (for tests).</summary>
     public int StepSoundOnly(){ Sound.SetVolumes(DiscreteIo.Sound0,DiscreteIo.Sound1); pitDone=0; Pit.Advance(16); Sound.Run(16-pitDone); return 16; }
+    /// <summary>Lets the interrupt controller interrupt the CPU if it wants to (the first half of <see cref="Step"/>; the debugger calls the halves separately).</summary>
+    public void PollInterrupts()=>Controller.Poll(Cpu);
     public int Step(){
         Controller.Poll(Cpu);
+        return StepInstruction();
+    }
+    /// <summary>Executes one instruction and advances the rest of the machine (everything of <see cref="Step"/> except the interrupt poll).</summary>
+    public int StepInstruction(){
         int cycles=Cpu.Step();
         if(cycles==0&&Cpu.InterruptsEnabled)cycles=4; // HLT: time keeps running until an interrupt arrives
         Clock.Advance(cycles);
@@ -178,6 +187,7 @@ public sealed class DaiMachine {
         /// <summary>The EPROM on the X-bus card (F000-F7FF), when there is one.</summary>
         public byte[]? Rom {get;set;}
         public byte Read(ushort address)=>Rom is null?(byte)0xff:Rom[address-0xF000];
+        public byte? Peek(ushort address)=>Rom is null?(byte)0xff:Rom[address-0xF000];
         public void Write(ushort address,byte value){controller.SetSense(true);controller.SetSense(false);}
         public void Tick(int cycles){}
     }

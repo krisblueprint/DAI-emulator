@@ -17,6 +17,8 @@ public sealed class MainWindow : Window
 {
     private readonly DaiMachine machine = new();
     private readonly DaiRunner runner;
+    private readonly DaiDebugger debugger;
+    private readonly DebugCommands debugCommands;
     private readonly DaiVideo video = new();
     private readonly DispatcherTimer runTimer = new() { Interval = TimeSpan.FromMilliseconds(20) };
     private readonly TextBlock status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 4) };
@@ -35,6 +37,9 @@ public sealed class MainWindow : Window
         DaiText.Language = DaiText.FromCode(Settings().GetValueOrDefault("language"));          // English unless another language was chosen earlier
         Width = 900; Height = 780; MinWidth = 480; MinHeight = 360;
         runner = new DaiRunner(machine);
+        debugger = new DaiDebugger(machine); debugCommands = new DebugCommands(debugger);
+        debugger.Stopped += OnDebuggerStopped;
+        debugger.RunRequested += OnDebuggerRunRequested;
         screen.Source = bitmap;
 
         var root = new DockPanel(); Content = root;
@@ -75,6 +80,7 @@ public sealed class MainWindow : Window
         resetItem = AddItem(machineMenu, "Reset", doReset);
         machineMenu.Items.Add(new Separator());
         logItem = AddItem(machineMenu, "Log", () => ToggleLog());
+        AddItem(machineMenu, "Debugger (F12)", () => ToggleDebugger());
         machineMenu.Items.Add(new Separator());
         AddItem(machineMenu, "Tekst plakken (Ctrl+V)", async () => await PasteTextAsync());
 
@@ -277,7 +283,7 @@ public sealed class MainWindow : Window
         status.PropertyChanged += (_, e) => { if (e.Property == TextBlock.TextProperty && !relabelling && statusSource is { Length: > 0 } t) LogStatus(t); };
         machine.Log.Added += (_, _) => UpdateLogButton();
         runTimer.Tick += (_, _) => RunSlice();
-        Closed += (_, _) => { logWindow?.Close(); paperWindow?.Close(); runTimer.Stop(); cassetteSound.Dispose(); SaveDirtyDisks(); SaveDirtyMdcr(); };
+        Closed += (_, _) => { logWindow?.Close(); paperWindow?.Close(); debuggerWindow?.Close(); runTimer.Stop(); cassetteSound.Dispose(); SaveDirtyDisks(); SaveDirtyMdcr(); };
         Deactivated += (_, _) => { machine.Keyboard.ReleaseAll(); autoKeys.Clear(); };
         AddHandler(KeyDownEvent, (_, e) => OnDaiKey(e, true), RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, (_, e) => OnDaiKey(e, false), RoutingStrategies.Tunnel);
@@ -1002,8 +1008,38 @@ public sealed class MainWindow : Window
 
     private void RunFrame()
     {
-        runner.Run(DaiClock.CyclesPerPalFrame);
-        typer.Step(machine.Keyboard, machine);
+        debugger.Run(DaiClock.CyclesPerPalFrame);           // runs the CPU; does nothing while the debugger holds the machine
+        if (debugger.Running) typer.Step(machine.Keyboard, machine);
+    }
+
+    // ---- debugger ----
+    private DebuggerWindow? debuggerWindow;
+    private static string DebuggerSessionFile => Path.Combine(SettingsDir, "debugger.txt");
+
+    private void ToggleDebugger()
+    {
+        if (debuggerWindow is not null) { debuggerWindow.Activate(); return; }
+        debuggerWindow = new DebuggerWindow(machine, debugger, debugCommands, DebuggerSessionFile, null);
+        debuggerWindow.Closed += (_, _) => debuggerWindow = null;
+        debuggerWindow.Show(this);
+    }
+
+    /// <summary>The debugger stopped the machine (breakpoint, watchpoint, error ...): the window opens by itself.</summary>
+    private void OnDebuggerStopped(StopInfo info)
+    {
+        bool notable = info.Reason is StopReason.Breakpoint or StopReason.Watchpoint or StopReason.Error or StopReason.Halt or StopReason.Interrupt;
+        if (!notable) return;                       // plain steps and user pauses come from the window itself
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            StatusText = info.Message.Length > 0 ? "Debugger: " + info.Message : "Debugger: gestopt.";
+            if (debuggerWindow is null) ToggleDebugger(); else debuggerWindow.Activate();
+        });
+    }
+
+    /// <summary>A debugger command wants the machine to run: the DAI is started when it was stopped.</summary>
+    private void OnDebuggerRunRequested()
+    {
+        if (!runTimer.IsEnabled && machine.Rom is not null) StartRun();
     }
 
     /// <summary>Chooses the CPU speed (1x = the real DAI). Only the number of emulated frames per timer tick changes.</summary>
@@ -1146,6 +1182,7 @@ public sealed class MainWindow : Window
 
     private void OnDaiKey(KeyEventArgs e, bool down)
     {
+        if (down && e.Key == Key.F12) { e.Handled = true; ToggleDebugger(); return; }
         if (down && e.Key == Key.V && (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0)
         {
             e.Handled = true;
