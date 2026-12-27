@@ -28,6 +28,9 @@ public sealed class MainWindow : Window
     private readonly int[] darkRow = new int[DaiVideo.Width];
     private MenuItem scanBox = null!;
     // 4:3 picture; the surrounding Viewbox scales it with the window.
+    private readonly PaddleController paddleInput;
+    private readonly List<(PaddleMode Mode, string Name, MenuItem Item)> paddleItems = new();
+    private MenuItem? paddleInvertItem;
     private readonly Image screen = new() { Width = 704, Height = 528, Stretch = Stretch.Fill };
 
     public MainWindow()
@@ -37,6 +40,7 @@ public sealed class MainWindow : Window
         DaiText.Language = DaiText.FromCode(Settings().GetValueOrDefault("language"));          // English unless another language was chosen earlier
         Width = 900; Height = 780; MinWidth = 480; MinHeight = 360;
         runner = new DaiRunner(machine);
+        paddleInput = new PaddleController(machine.Paddles);
         debugger = new DaiDebugger(machine); debugCommands = new DebugCommands(debugger);
         debugger.Stopped += OnDebuggerStopped;
         debugger.RunRequested += OnDebuggerRunRequested;
@@ -128,6 +132,31 @@ public sealed class MainWindow : Window
         machine.Printer.Connected = printerBox.IsChecked;
         printerMenu.Items.Add(new Separator());
         AddItem(printerMenu, "Papier tonen...", ShowPaper);
+
+        var paddleMenu = AddMenu(menu, "Paddles");
+        var savedPaddle = Settings().GetValueOrDefault("paddles");
+        paddleInput.Mode = savedPaddle == "gamepad" ? PaddleMode.Gamepad : PaddleMode.Off;
+        paddleInput.InvertY = Settings().GetValueOrDefault("paddleInvertY") == "1";
+        foreach (var (pmode, pname, pkey) in new[] { (PaddleMode.Off, "Uit", "off"), (PaddleMode.Gamepad, "Gamepad of joystick", "gamepad") })
+        {
+            var pItem = new MenuItem { Focusable = false };
+            PaddleMode chosenMode = pmode; string chosenKey = pkey;
+            pItem.Click += (_, _) =>
+            {
+                paddleInput.ReleaseAll(); paddleInput.Mode = chosenMode; MarkPaddles(); SaveSetting("paddles", chosenKey);
+                if (chosenMode == PaddleMode.Gamepad) { paddleInput.Poll(); StatusText = paddleInput.PadsFound > 0 ? $"Gamepad gevonden: {paddleInput.PadNames}." : "Geen gamepad gevonden. Sluit er een aan; hij wordt vanzelf herkend."; }
+            };
+            paddleItems.Add((chosenMode, pname, pItem)); paddleMenu.Items.Add(pItem);
+        }
+        paddleMenu.Items.Add(new Separator());
+        const string invertTip = "Draait de verticale richting om: omhoog geeft dan de grote waarde in plaats van de kleine.";
+        paddleInvertItem = AddCheck(paddleMenu, "Verticale as omdraaien", paddleInput.InvertY, invertTip);
+        paddleInvertItem.PropertyChanged += (_, e) =>
+        {
+            if (e.Property != MenuItem.IsCheckedProperty) return;
+            paddleInput.InvertY = paddleInvertItem.IsChecked == true; SaveSetting("paddleInvertY", paddleInput.InvertY ? "1" : "0");
+        };
+        MarkPaddles();
 
         var optionsMenu = AddMenu(menu, "Opties");
         fastBox = AddCheck(optionsMenu, "Snel laden (cassette en disk)", false,
@@ -284,7 +313,7 @@ public sealed class MainWindow : Window
         machine.Log.Added += (_, _) => UpdateLogButton();
         runTimer.Tick += (_, _) => RunSlice();
         Closed += (_, _) => { logWindow?.Close(); paperWindow?.Close(); debuggerWindow?.Close(); runTimer.Stop(); cassetteSound.Dispose(); SaveDirtyDisks(); SaveDirtyMdcr(); };
-        Deactivated += (_, _) => { machine.Keyboard.ReleaseAll(); autoKeys.Clear(); };
+        Deactivated += (_, _) => { machine.Keyboard.ReleaseAll(); autoKeys.Clear(); paddleInput.ReleaseAll(); };
         AddHandler(KeyDownEvent, (_, e) => OnDaiKey(e, true), RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, (_, e) => OnDaiKey(e, false), RoutingStrategies.Tunnel);
         StatusText = "Laad de ROM-set en de tekenset.";
@@ -702,6 +731,11 @@ public sealed class MainWindow : Window
         foreach (var (auto, name, item) in keyboardItems) item.Header = (auto == autoKeyboard ? "\u25CF " : "    ") + T(name);
     }
 
+    private void MarkPaddles()
+    {
+        foreach (var (mode, name, item) in paddleItems) item.Header = (mode == paddleInput.Mode ? "\u25CF " : "    ") + T(name);
+    }
+
     private void MarkLanguage()
     {
         foreach (var (lang, name, item) in languageItems) item.Header = (lang == DaiText.Language ? "\u25CF " : "    ") + name;
@@ -714,7 +748,7 @@ public sealed class MainWindow : Window
         try
         {
             foreach (var relabel in relabels) relabel();
-            MarkLanguage(); MarkKeyboard();
+            MarkLanguage(); MarkKeyboard(); MarkPaddles();
             bool was = restoringSettings; restoringSettings = true;
             try { SetCpuSpeed(cpuSpeed); } finally { restoringSettings = was; }
             if (firmwareItems.Count > 0) MarkFirmware(firmwareSelected);
@@ -1008,6 +1042,7 @@ public sealed class MainWindow : Window
 
     private void RunFrame()
     {
+        paddleInput.Poll();
         debugger.Run(DaiClock.CyclesPerPalFrame);           // runs the CPU; does nothing while the debugger holds the machine
         if (debugger.Running) typer.Step(machine.Keyboard, machine);
     }
@@ -1203,6 +1238,31 @@ public sealed class MainWindow : Window
 
     private readonly Dictionary<PhysicalKey, (int Row, int Column, bool Shift)> autoKeys = new();
     private const int DaiShiftRow = 7, DaiShiftColumn = 6;
+    private bool deadKeyTyped;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern uint MapVirtualKeyW(uint code, uint mapType);
+
+    /// <summary>True when this OEM key is a dead key in the current Windows layout; <paramref name="c"/> is its (unshifted) character.</summary>
+    private static bool TryGetDeadKeyChar(Key key, out char c)
+    {
+        c = '\0';
+        if (!OperatingSystem.IsWindows()) return false;
+        uint vk = key switch
+        {
+            Key.OemSemicolon => 0xBA, Key.OemPlus => 0xBB, Key.OemComma => 0xBC, Key.OemMinus => 0xBD, Key.OemPeriod => 0xBE,
+            Key.OemQuestion => 0xBF, Key.OemTilde => 0xC0, Key.OemOpenBrackets => 0xDB, Key.OemPipe => 0xDC,
+            Key.OemCloseBrackets => 0xDD, Key.OemQuotes => 0xDE, Key.Oem8 => 0xDF, Key.OemBackslash => 0xE2,
+            _ => 0u };
+        if (vk == 0) return false;
+        try
+        {
+            uint r = MapVirtualKeyW(vk, 2);                         // MAPVK_VK_TO_CHAR: bit 31 is set for a dead key
+            if ((r & 0x80000000u) == 0) return false;
+            c = (char)(r & 0xFFFF);
+            return c > ' ';
+        }
+        catch { return false; }
+    }
 
     private void ClearAutoKeys()
     {
@@ -1226,6 +1286,23 @@ public sealed class MainWindow : Window
         if (autoKeys.ContainsKey(physical)) { e.Handled = true; return true; }                  // key repeat
         bool pcShift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
         string? symbol = e.KeySymbol;
+        // Dead keys (^ on a Belgian/French keyboard): Windows gives no character until a second key is pressed. The DAI has a plain ^ key,
+        // so the dead character is typed at once; the accented result of the next key is then reduced to its plain letter.
+        if (string.IsNullOrEmpty(symbol) && TryGetDeadKeyChar(e.Key, out char dead))
+        {
+            if (!pcShift) { symbol = dead.ToString(); deadKeyTyped = true; }
+            else { e.Handled = true; return true; }                      // shifted dead key (the diaeresis): not on the DAI
+        }
+        else if (deadKeyTyped && down)
+        {
+            deadKeyTyped = false;
+            if (e.Key == Key.Space) { e.Handled = true; return true; }   // dead key + space = the character itself, already typed
+            if (symbol is { Length: > 0 })
+            {
+                string d = symbol.Normalize(System.Text.NormalizationForm.FormD);
+                symbol = symbol.Length == 1 && char.IsLetter(symbol[0]) ? d[..1] : symbol[^1..];   // ê -> e, "^1" -> 1
+            }
+        }
         if (symbol is { Length: 1 } && symbol[0] > ' ' && symbol[0] != '\u007f')
         {
             char c = symbol[0];

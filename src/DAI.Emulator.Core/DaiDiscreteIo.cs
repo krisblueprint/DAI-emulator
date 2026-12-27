@@ -13,13 +13,16 @@ public sealed class DaiDiscreteIo : IMemoryMappedDevice {
     public byte Sound1 {get;private set;}
     public long PaddleTriggerWrites {get;private set;}
     public long SoundWrites {get;private set;}
-    public byte Read(ushort address) => address switch {
+    /// <summary>Raised when FD01 is accessed: the paddle timers start.</summary>
+    public Action? PaddleTriggered {get;set;}
+    public byte Read(ushort address) { if(address==PaddleTriggerAddress)PaddleTriggered?.Invoke(); return ReadCore(address); }
+    private byte ReadCore(ushort address) => address switch {
         InputAddress => (byte)((InputOtherBits&0x7f)|(CassetteInputHigh?0x80:0)),
         _ => 0xff
     };
     public void Write(ushort address,byte value) {
         switch(address) {
-            case PaddleTriggerAddress:LastPaddleTrigger=value;PaddleTriggerWrites++;break;
+            case PaddleTriggerAddress:LastPaddleTrigger=value;PaddleTriggerWrites++;PaddleTriggered?.Invoke();break;
             case Sound0Address:Sound0=value;SoundWrites++;break;
             case Sound1Address:Sound1=value;SoundWrites++;break;
         }

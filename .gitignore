@@ -121,3 +121,5 @@ Desktop.ini
 $RECYCLE.BIN/
 *~
 *.swp
+
+publish-linux/

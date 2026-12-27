@@ -13,6 +13,7 @@ public sealed class DaiMachine {
     public RomImage? Rom {get;private set;}
     public Dai8255 Ppi { get; } = new();
     public Pit8253 Pit { get; } = new();
+    public DaiPaddles Paddles { get; } = new();
     private int pitDone;
     public DaiSound Sound { get; } = new();
     public DaiLog Log { get; } = new();
@@ -93,6 +94,8 @@ public sealed class DaiMachine {
         KeyboardScan=new DaiKeyboardScanAdapter(Keyboard,Controller);
         Bus.MapDevice(DaiControlLatch.Address,DaiControlLatch.Address,Control);
         Control.ValueWritten+=Cassette.OnControlWrite;
+        Control.ValueWritten+=Paddles.SetControl;
+        DiscreteIo.PaddleTriggered=()=>Paddles.Trigger(Clock.TotalCycles);
         Bus.MapDevice(0xFE00, 0xFEFF, Ppi);
         Bus.MapDevice(DaiAm9511.Start, DaiAm9511.End, Apu);
         Bus.MapDevice(0xFC00, 0xFCFF, Pit);
@@ -149,7 +152,7 @@ public sealed class DaiMachine {
     }
     /// <summary>Power-on reset with the mounted ROM: execution starts at 0000 through the ROM shadow.</summary>
     public void Reset(){
-        Cpu.Reset();Clock.Reset();Control.Reset();DiscreteIo.Reset();Controller.Reset();KeyboardScan.Reset();Ppi.Reset();Pit.Reset();Sound.Reset();Cassette.ResetState();Apu.Reset();if(Disk is not null){Disk.Reset();diskDebt=0;}
+        Cpu.Reset();Clock.Reset();Control.Reset();Paddles.Reset();DiscreteIo.Reset();Controller.Reset();KeyboardScan.Reset();Ppi.Reset();Pit.Reset();Sound.Reset();Cassette.ResetState();Apu.Reset();if(Disk is not null){Disk.Reset();diskDebt=0;}
         ApplyXbus();sdWatch=false;memoWatch=false;sdStart=Clock.TotalCycles;if(sdConnected&&Sd.Rom is not null)Sd.Reset();if(memocomConnected&&Memocom.Rom is not null)Memocom.Reset();
         Controller.InterruptMask=0;
         Bus.EnableBootShadow();
@@ -171,14 +174,18 @@ public sealed class DaiMachine {
         if(cycles==0&&Cpu.InterruptsEnabled)cycles=4; // HLT: time keeps running until an interrupt arrives
         Clock.Advance(cycles);
         Sound.SetVolumes(DiscreteIo.Sound0,DiscreteIo.Sound1);
-        pitDone=0; Pit.Advance(cycles); Sound.Run(cycles-pitDone);
+        pitDone=0;
+        { long from=Clock.TotalCycles-cycles;
+          if(Paddles.IsStable(from,Clock.TotalCycles,out bool gate)){Pit.SetGate(0,gate);Pit.Advance(cycles);}
+          else Pit.Advance(cycles,Paddles.GateAt,from); }
+        Sound.Run(cycles-pitDone);
         if(DiskConnected&&Disk is not null&&Disk.HasFirmware){diskDebt+=cycles*(double)DaiDiskBoard.ClockHz/2_000_000;Disk.RunUntil((long)diskDebt);}
         if(sdConnected){Sd.Tick(cycles);if(!sdWatch&&Clock.TotalCycles-sdStart>6_000_000){sdWatch=true;Log.Info("SD-DOS",Sd.AutostartDone?"SD-DOS: kaart gestart (autostart gelukt).":$"SD-DOS: autostart niet voltooid na 3 s. DAI PC={Cpu.PC:X4}, kaart: {Sd.DebugState()}, ROM {Sd.Rom?.Length} bytes, begint met {(Sd.Rom is{Length:>0} r?r[0].ToString("X2"):"-")}, map: {Sd.Folder}");}}
         if(memocomConnected&&Memocom.Rom is not null&&!memoWatch&&Clock.TotalCycles-sdStart>6_000_000){memoWatch=true;Log.Info("Memocom",Memocom.AutostartDone?"Memocom: de ROM is gestart (autostart gelukt).":$"Memocom: autostart niet voltooid na 3 s. DAI PC={Cpu.PC:X4}. Klik op Reset nadat je Memocom hebt aangevinkt.");}
         Cassette.Advance(cycles);
         DiscreteIo.CassetteInputHigh=Cassette.InputHigh;
         bool vblank=Clock.CyclesIntoFrame<5000; // about 2.5 ms per 20 ms frame
-        DiscreteIo.InputOtherBits=(byte)(0x08|(vblank?0x04:0)); // serial ready + page signal
+        DiscreteIo.InputOtherBits=(byte)(0x08|(vblank?0x04:0)|(Paddles.ButtonA?0x10:0)|(Paddles.ButtonB?0x20:0)); // serial ready + page signal + paddle fire buttons
         Controller.SetXi7(vblank);
         Controller.Tick(cycles);
         return cycles;

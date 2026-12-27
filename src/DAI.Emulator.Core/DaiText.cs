@@ -603,5 +603,12 @@ public static class DaiText
         E("Ontbrekende )", "Missing )", "Parenthèse ) manquante");
         E("Ontbrekende ]", "Missing ]", "Crochet ] manquant");
         E("Ontbrekende }", "Missing }", "Accolade } manquante");
+        // Paddles (1.31)
+        E("Paddles", "Paddles", "Manettes (paddles)");
+        E("Uit", "Off", "Désactivé");
+        E("Gamepad of joystick", "Gamepad or joystick", "Manette ou joystick");
+        E("Verticale as omdraaien", "Invert vertical axis", "Inverser l'axe vertical");
+        E("Draait de verticale richting om: omhoog geeft dan de grote waarde in plaats van de kleine.", "Reverses the vertical direction: up then gives the large value instead of the small one.", "Inverse la direction verticale : vers le haut donne alors la grande valeur au lieu de la petite.");
+        E("Geen gamepad gevonden. Sluit er een aan; hij wordt vanzelf herkend.", "No gamepad found. Connect one; it is recognised automatically.", "Aucune manette trouvée. Branchez-en une ; elle est reconnue automatiquement.");
     }
 }

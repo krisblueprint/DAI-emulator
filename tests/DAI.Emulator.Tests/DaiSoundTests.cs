@@ -16,7 +16,7 @@ public class DaiSoundTests
     public void Mode3_counter_makes_a_square_wave_at_the_right_pitch()
     {
         var m = new DaiMachine();
-        m.Bus.Write(0xFC03, 0x36);            // counter 0, LSB+MSB, mode 3
+        m.Bus.Write(0xFC06, 0x36);            // counter 0, LSB+MSB, mode 3
         m.Bus.Write(0xFC00, 0xD0);            // 2000 = 1 kHz at 2 MHz
         m.Bus.Write(0xFC00, 0x07);
         m.Bus.Write(0xFD04, 0x0F);            // channel 0 at full volume
@@ -34,7 +34,7 @@ public class DaiSoundTests
     public void Volume_zero_is_silent()
     {
         var m = new DaiMachine();
-        m.Bus.Write(0xFC03, 0x36); m.Bus.Write(0xFC00, 0xD0); m.Bus.Write(0xFC00, 0x07);
+        m.Bus.Write(0xFC06, 0x36); m.Bus.Write(0xFC00, 0xD0); m.Bus.Write(0xFC00, 0x07);
         m.Bus.Write(0xFD04, 0x00); m.Bus.Write(0xFD05, 0x00);
         int cycles = 0;
         while (cycles < 100_000) cycles += m.StepSoundOnly();
@@ -48,11 +48,11 @@ public class DaiSoundTests
     public void Counter_can_be_read_back_after_latch()
     {
         var m = new DaiMachine();
-        m.Bus.Write(0xFC03, 0x74);            // counter 1, LSB+MSB, mode 2
-        m.Bus.Write(0xFC01, 0x00); m.Bus.Write(0xFC01, 0x10);
+        m.Bus.Write(0xFC06, 0x74);            // counter 1, LSB+MSB, mode 2
+        m.Bus.Write(0xFC02, 0x00); m.Bus.Write(0xFC02, 0x10);
         m.Pit.Advance(100);
-        m.Bus.Write(0xFC03, 0x40);            // latch counter 1
-        int v = m.Bus.Read(0xFC01) | (m.Bus.Read(0xFC01) << 8);
+        m.Bus.Write(0xFC06, 0x40);            // latch counter 1
+        int v = m.Bus.Read(0xFC02) | (m.Bus.Read(0xFC02) << 8);
         Assert.True(v < 0x1000 && v > 0x1000 - 120, "value " + v);
     }
 }

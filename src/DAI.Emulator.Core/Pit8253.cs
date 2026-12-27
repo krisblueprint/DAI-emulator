@@ -1,7 +1,7 @@
 namespace DAI.Emulator.Core;
 
 /// <summary>Intel 8253 programmable interval timer as wired in the DAI (FC00-FC03): three 16-bit counters,
-/// each clocked at 2 MHz with the gate held high. Modes 0, 2, 3 and 4 are modelled cycle by cycle (the DAI uses
+/// each clocked at 2 MHz; the gate of counter 0 follows the paddle circuit, the other gates are high. The register select lines are A1 and A2 (FC00, FC02, FC04, FC06). Modes 0, 2, 3 and 4 are modelled cycle by cycle (the DAI uses
 /// mode 3 for its tones); the output edge times are reported exactly so the sound is not quantised to instructions.</summary>
 public sealed class Pit8253 : IMemoryMappedDevice
 {
@@ -9,7 +9,7 @@ public sealed class Pit8253 : IMemoryMappedDevice
     {
         public int Mode = 3, Rw = 3;               // rw: 1 = LSB, 2 = MSB, 3 = LSB then MSB
         public int Reload;                         // 1..65536 (0 means 65536)
-        public bool Running, Out = true;
+        public bool Running, Out = true, Gate = true;
         public int Remaining;                      // clocks until the next event
         public int Pending = -1;                   // new count waiting for the next reload (modes 2, 3)
         public bool WaitMsb; public int Lsb;       // write sequencing
@@ -38,6 +38,11 @@ public sealed class Pit8253 : IMemoryMappedDevice
         public bool Clock()
         {
             if (!Running) return false;
+            if (!Gate)                                                    // gate low: counting stops (modes 2 and 3 also force the output high)
+            {
+                if ((Mode == 2 || Mode == 3 || Mode == 6 || Mode == 7) && !Out) { Out = true; return true; }
+                return false;
+            }
             switch (Mode)
             {
                 case 0:
@@ -78,14 +83,25 @@ public sealed class Pit8253 : IMemoryMappedDevice
 
     public bool Output(int counter) => counters[counter].Out;
 
+    /// <summary>The gate input of a counter (1 = counting allowed). The DAI ties counters 1 and 2 high; counter 0 follows the paddle circuit.</summary>
+    public bool GetGate(int counter) => counters[counter].Gate;
+    public void SetGate(int counter, bool level)
+    {
+        var c = counters[counter];
+        if (c.Gate == level) return;
+        c.Gate = level;
+        if (level && c.Running && (c.Mode == 2 || c.Mode == 3)) c.Start(c.Reload);       // a rising gate restarts the count in modes 2 and 3
+        if (c.Out != reported[counter]) { reported[counter] = c.Out; OutputChanged?.Invoke(counter, c.Out, 0); }
+    }
+
     public void Reset()
     {
-        for (int i = 0; i < 3; i++) { counters[i] = new Counter { Running = false, Out = true }; reported[i] = true; }
+        for (int i = 0; i < 3; i++) { counters[i] = new Counter { Running = false, Out = true, Gate = true }; reported[i] = true; }
     }
 
     public byte Read(ushort address)
     {
-        int reg = address & 3;
+        int reg = (address >> 1) & 3;
         if (reg == 3) return 0xFF;
         var c = counters[reg];
         int value = c.Latched >= 0 ? c.Latched : c.Count;
@@ -110,7 +126,7 @@ public sealed class Pit8253 : IMemoryMappedDevice
 
     private void WriteCore(ushort address, byte value)
     {
-        int reg = address & 3;
+        int reg = (address >> 1) & 3;
         if (reg == 3)
         {
             int sel = value >> 6;
@@ -133,10 +149,25 @@ public sealed class Pit8253 : IMemoryMappedDevice
     public void Tick(int cycles) { }
 
     /// <summary>Runs all three counters for the given number of 2 MHz clocks.</summary>
-    public void Advance(int cycles)
+    public void Advance(int cycles) => Advance(cycles, null, 0);
+
+    /// <summary>As <see cref="Advance(int)"/>, with the gate of counter 0 given per clock by a function of the absolute clock (the paddle pulse).</summary>
+    public void Advance(int cycles, Func<long, bool>? gate0, long startClock)
     {
         for (int t = 0; t < cycles; t++)
+        {
+            if (gate0 is not null) SetGateAt(gate0(startClock + t), t);
             for (int i = 0; i < 3; i++)
                 if (counters[i].Running && counters[i].Clock()) { reported[i] = counters[i].Out; OutputChanged?.Invoke(i, reported[i], t + 1); }
+        }
+    }
+
+    private void SetGateAt(bool level, int t)
+    {
+        var c = counters[0];
+        if (c.Gate == level) return;
+        c.Gate = level;
+        if (level && c.Running && (c.Mode == 2 || c.Mode == 3)) c.Start(c.Reload);
+        if (c.Out != reported[0]) { reported[0] = c.Out; OutputChanged?.Invoke(0, c.Out, t); }
     }
 }

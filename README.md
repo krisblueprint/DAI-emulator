@@ -54,8 +54,50 @@ dotnet test tests/DAI.Emulator.Tests/DAI.Emulator.Tests.csproj
 ## Known limitations
 
 - The 8 KB disk firmware (SDOS 3.0, 320K model) and writing or formatting MFM disks are not tested.
-- The Memocom card is not emulated.
+- The parallel printer interface of the DAI-DOS 1541 card is not emulated; the printer works on the serial (RS232) output only, and sending to a real printer has not been tested on every system.
+- Memocom: the real DAI's way of starting the ROM is undocumented, so the emulator uses the DCE-bus autostart; the reverse tape speed is estimated.
 - The window is tested on Windows; Linux is expected to work but has not been tried in practice. macOS is not supported yet.
+
+## CRT scan lines (1.27)
+
+Options > CRT scan lines shows dark lines between the picture lines, like a picture tube. Only the looks change; the choice is saved as `scanlines=1` in `settings.ini` (off by default).
+
+## Printer (1.28)
+
+Printer > Printer connected (RS232) puts a virtual printer on the serial output of the DAI. Everything the DAI sends to RS232 (by default everything that appears on the screen; `/D` switches this off, `/S` on again) appears as text in the **Paper** window. From there you can clear the paper, **save it as text**, or **print** it: on Windows through PowerShell (`Out-Printer`), on Linux and macOS through CUPS (`lp`). To use another printer than the default, add `printerName=NAME` to `settings.ini`. The choice of switching the printer on is saved as `printer=1`.
+
+## Memocom MDCR-D (1.29)
+
+Memocom > Memocom connected adds the Memocom MDCR-D (Philips mini cassette recorder, one recorder): its ROM (2 KB at F000, X-bus) and the recorders on the DCE bus. The Memocom ROM is **not** included: put `MEMOCOM.BIN` (or `.HEX`) in the ROMs folder or use Options > ROMs > Load Memocom ROM. It cannot be combined with the disk drive or SD-DOS. Tapes are `.mdcr` files (`DAIMDCR1`, 570 000 bit cells = 95 s at 6000 bit/s); load, create, save as and eject them in the Memocom menu. The commands `SAVE`, `LOAD`, `VERIFY`, `LOOK`, `REWIND [n]`, `SKIP n`, `DCR n` and `CAS` come from the ROM itself. The real DAI's way of starting the ROM is undocumented, so the emulator uses the DCE-bus autostart (as with SD-DOS), and the reverse tape speed is estimated.
+
+## Keyboard
+
+The dead key ^ (Belgian/French keyboards) is typed directly as the DAI ^ key; a following letter is typed plain (^ then e gives ^ and e).
+
+## Debugger (1.30)
+
+Open it with **F12** (menu Machine > Debugger). The debugger works like the one in MAME:
+
+- **Disassembly** with breakpoint dots, PC arrow, jump/call following (Enter), back (Backspace), labels and comments. Hex style 12h / $12 / 0x12.
+- **Registers and flags** (editable while paused), **stack**, **call stack**, **watch expressions**.
+- **Memory windows** (hex dump, any number of them): CPU address space, RAM, ROM, the four ROM banks, stack RAM; changed bytes shown in red; edit bytes while paused.
+- **Breakpoints** (conditional, ignore count, log message that keeps running), **watchpoints** (read / write / both, with condition on `value`, `old`, `addr`), break on interrupt and on HLT.
+- **Stepping**: step into (F11), over (F10), out (Shift+F11), run to cursor (Ctrl+F10), one frame (F8), until next interrupt. F5 = run, F6 = break, F9 = toggle breakpoint, Ctrl+G = go to.
+- **History** of the last 100,000 executed instructions, instruction trace to file, code coverage marks.
+- **Command line** (type `help`): `g s n out gt fr cyc irq bp wp watch r set d m e fill find load save label comment hist calls trace eval ...`
+- **Load a binary at an address**: menu Load into RAM... or the command `load file addr`.
+- **Expressions**: registers (`a hl sp pc`), flags (`z cy`), `[addr]` byte, `{addr}` word, labels, `+ - * / & | ^ << >> == != < > && ||`. Numbers are hex (`1A2B`, `$1A2B`, `1A2Bh`); decimal as `#123`.
+- Labels can be loaded from `.sym`/`.lst`/`.txt` files (`NAME 1A2B`, `NAME EQU 1A2Bh`, ...). Breakpoints, labels and comments are saved between sessions.
+
+Without a debugger window open there is no speed penalty.
+
+## Paddles and joysticks (1.31)
+
+The six paddle inputs of the DAI (sheet 8 of the schematic) are emulated: the 556 timers, the multiplexer (select lines PS0-PS2 in bits 0-2 of FD06, bit 3 = paddle enable), the trigger (any access to FD01), the gate of 8253 counter 0 and the two fire buttons (bits 4 and 5 of FD00). The firmware routine for `PDL(n)` works unchanged. Select 0 and 1 are the X and Y of the first connector, 3 and 4 of the second.
+
+Menu **Paddles**: **gamepad/joystick** (Xbox and other pads on Windows through XInput/winmm, `/dev/input/js*` on Linux; no extra packages; not on macOS). The first pad's left stick is joystick 1, its right stick (or the left stick of a second pad) is joystick 2; A/X = button A, B/Y = button B. D-pad works as a stick.
+
+Also fixed: the 8253 registers are at FC00, FC02, FC04 and FC06 (address lines A1 and A2 go to the chip), as the firmware uses them.
 
 ## License
 
