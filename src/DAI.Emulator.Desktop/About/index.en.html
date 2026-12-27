@@ -93,6 +93,8 @@
   <a href="#sd">SD-DOS</a>
   <a href="#printer">Printer</a>
   <a href="#memocom">Memocom</a>
+  <a href="#debugger">Debugger</a>
+  <a href="#paddles">Paddles</a>
   <a href="#toetsenbord">Keyboard</a>
   <a href="#leds">LEDs</a>
   <a href="#valkuilen">Watch out</a>
@@ -181,7 +183,7 @@
   <p class="muted">The names below are the English defaults. If you choose another language, the same items are on the same place in that language.</p>
   <div class="grid">
     <div class="card"><h3>Machine</h3>
-      <p>Start, Stop, Reset.<br><b>Log</b>: opens the log window (red on errors; the title &ldquo;Machine&rdquo; then turns red too).<br><b>Paste text</b> (<kbd>Ctrl</kbd>+<kbd>V</kbd>): types the text of the clipboard into the DAI.</p></div>
+      <p>Start, Stop, Reset.<br><b>Log</b>: opens the log window (red on errors; the title &ldquo;Machine&rdquo; then turns red too).<br><b>Paste text</b> (<kbd>Ctrl</kbd>+<kbd>V</kbd>): types the text of the clipboard into the DAI.<br><b>Debugger (F12)</b>: opens the debugger (see <a href="#debugger">Debugger</a>).</p></div>
     <div class="card"><h3>Cassette</h3>
       <p>Load (WAV or DAI), Rewind, Save (WAV or DAI). Saving is only possible after the DAI has put something on cassette and the motor has stopped.</p></div>
     <div class="card"><h3>Disk</h3>
@@ -191,7 +193,11 @@
     <div class="card"><h3>Printer</h3>
       <p>&ldquo;Printer connected (RS232)&rdquo; and Show paper. Clear, Save as text and Print are buttons in the Paper window.</p></div>
     <div class="card"><h3>Options</h3>
-      <p><b>Fast loading</b>, <b>CPU</b> (1x to 25x), <b>AM9511</b>, <b>Firmware</b>, DAI, disk and cassette sound, <b>Keyboard</b>, <b>Language</b> and at the bottom <b>ROMs</b>.</p></div>
+      <p><b>Fast loading</b>, <b>CPU</b> (1x to 25x), <b>AM9511</b>, <b>Firmware</b>, DAI, disk and cassette sound, <b>Keyboard</b>, <b>CRT scan lines</b> (dark lines between the picture lines, like a picture tube; only the looks change), <b>Language</b> and at the bottom <b>ROMs</b>.</p></div>
+    <div class="card"><h3>Memocom</h3>
+      <p>&ldquo;Memocom connected&rdquo;, new tape, load tape, Save tape as and eject (see <a href="#memocom">Memocom</a>).</p></div>
+    <div class="card"><h3>Paddles</h3>
+      <p>Off or <b>Gamepad or joystick</b>, and <b>Invert vertical axis</b> (see <a href="#paddles">Paddles</a>).</p></div>
     <div class="card"><h3>About</h3>
       <p>A short explanation of how the application came about, and the button that opens this user guide.</p></div>
   </div>
@@ -283,8 +289,66 @@
   <div class="callout"><b class="t">Good to know</b>A tape file (<code>DAIMDCR1</code>) stores the 570&nbsp;000 bit cells of a 95-second tape at 6000 bit/s. The emulator copies the behaviour of the original ROM, but how the real DAI started the ROM is not documented: the emulator starts it through the autostart of the DCE bus, the way SD-DOS is started. The reverse speed of the tape is estimated. All of this has been tested with the real ROM, but not on every program.</div>
 </section>
 
+<section id="debugger">
+  <h2><span class="n">10</span>Debugger</h2>
+  <p>The debugger works like the one in MAME. Open it with <kbd>F12</kbd> or with <b>Machine &gt; Debugger (F12)</b>; the same key closes it. While the window is not open the emulator runs at full speed: there is no penalty.</p>
+  <h3>What you see</h3>
+  <ul>
+    <li><b>Disassembly</b> of the 8080 code with the PC arrow, breakpoint dots, labels and comments. <kbd>Enter</kbd> follows a jump or call, <kbd>Backspace</kbd> goes back. The numbers can be shown as <code>12h</code>, <code>$12</code> or <code>0x12</code>.</li>
+    <li><b>Registers and flags</b> (you can edit them while the DAI is paused), the <b>stack</b>, the <b>call stack</b> and <b>watch expressions</b> that you type yourself.</li>
+    <li><b>Memory windows</b> (as many as you like): the CPU address space, RAM, ROM, the four ROM banks or the stack RAM. Bytes that changed are red; while paused you can type over a byte. <b>New memory window</b> opens another one.</li>
+    <li>The <b>history</b> of the last 100,000 instructions, an instruction trace to a file, and code coverage marks.</li>
+  </ul>
+  <h3>Running and stepping</h3>
+  <table>
+    <tr><th>Key</th><th>Action</th></tr>
+    <tr><td><kbd>F5</kbd> / <kbd>F6</kbd></td><td>Run / break (pause).</td></tr>
+    <tr><td><kbd>F11</kbd></td><td>Step into (one instruction).</td></tr>
+    <tr><td><kbd>F10</kbd></td><td>Step over (a <code>CALL</code> runs completely).</td></tr>
+    <tr><td><kbd>Shift</kbd>+<kbd>F11</kbd></td><td>Step out (until the current subroutine returns).</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>F10</kbd></td><td>Run to the cursor.</td></tr>
+    <tr><td><kbd>F8</kbd></td><td>Run one video frame.</td></tr>
+    <tr><td><kbd>F9</kbd></td><td>Set or remove a breakpoint at the cursor.</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Go to an address or label.</td></tr>
+  </table>
+  <h3>Breakpoints and watchpoints</h3>
+  <ul>
+    <li><b>Breakpoints</b> can have a condition (for example <code>a==0 &amp;&amp; [hl]==FF</code>), an ignore count and a log message; with a log message the program keeps running and only writes the message.</li>
+    <li><b>Watchpoints</b> stop when an address is read, written or both, optionally with a condition on <code>value</code>, <code>old</code> and <code>addr</code>. You can also break on an interrupt or on <code>HLT</code>, or run until the next interrupt.</li>
+  </ul>
+  <h3>Command line</h3>
+  <p>Type <code>help</code> for the full list. The most useful commands: <code>g</code> (go; <code>g address</code> runs until that address), <code>s</code> (step), <code>n</code> (over), <code>out</code>, <code>bp</code>, <code>wp</code>, <code>watch</code>, <code>r</code> and <code>set</code> (registers), <code>d</code> (disassemble), <code>m</code> (memory), <code>e</code> (edit), <code>fill</code>, <code>find</code>, <code>label</code>, <code>comment</code>, <code>hist</code>, <code>calls</code>, <code>trace</code> and <code>eval</code>. Numbers are hexadecimal (<code>1A2B</code>, <code>$1A2B</code> or <code>1A2Bh</code>); decimal numbers start with <code>#</code>. In expressions you can use registers (<code>a</code>, <code>hl</code>, <code>sp</code>, <code>pc</code>), flags (<code>z</code>, <code>cy</code>), <code>[addr]</code> for a byte, <code>{addr}</code> for a word, labels and the operators <code>+ - * / &amp; | ^ &lt;&lt; &gt;&gt; == != &lt; &gt; &amp;&amp; ||</code>.</p>
+  <h3>Loading a program into memory</h3>
+  <ol class="steps">
+    <li>Choose <b>Load file into RAM...</b> in the menu of the debugger, or type the command <code>load file address</code> (for example <code>load game.bin 1000</code>).</li>
+    <li>The raw bytes of the file are copied into RAM at that address. Start it with <code>set pc 1000</code> followed by <code>g</code>; from BASIC you can also use <code>CALLM</code>. Note that <code>g address</code> means &ldquo;run until that address is reached&rdquo;, not &ldquo;start there&rdquo;.</li>
+    <li><b>Save memory...</b> (command <code>save file address length</code>) does the reverse: it writes a piece of memory to a file.</li>
+  </ol>
+  <h3>Labels and comments</h3>
+  <p>Labels can be loaded from <code>.sym</code>, <code>.lst</code> or <code>.txt</code> files with lines such as <code>NAME 1A2B</code> or <code>NAME EQU 1A2Bh</code>. Your breakpoints, labels and comments are remembered between sessions. <b>Debugger session (txt)</b> saves a text file of the session.</p>
+</section>
+
+<section id="paddles">
+  <h2><span class="n">11</span>Paddles and joysticks</h2>
+  <p>The DAI has six analogue paddle inputs on two connectors, and two fire buttons. The emulator copies the hardware (the one-shot timers, the multiplexer and the timer chip), so the BASIC function <code>PDL(n)</code> and programs that read the paddles work unchanged. You can connect a <b>gamepad or joystick</b>.</p>
+  <ol class="steps">
+    <li>Connect a gamepad (Xbox or similar). On Windows it works through XInput or winmm, on Linux through <code>/dev/input/js*</code>; nothing needs to be installed. macOS is not supported.</li>
+    <li>Choose <b>Paddles &gt; Gamepad or joystick</b>. The choice is saved. A gamepad that is connected later is recognised automatically.</li>
+    <li>Use the stick. <b>Paddles &gt; Invert vertical axis</b> swaps up and down.</li>
+  </ol>
+  <h3>Which input does what</h3>
+  <table>
+    <tr><th>Gamepad</th><th>On the DAI</th></tr>
+    <tr><td>Left stick (or D-pad) of the first pad</td><td>Joystick 1: <code>PDL(0)</code> = X, <code>PDL(1)</code> = Y</td></tr>
+    <tr><td>Right stick of the first pad, or left stick of a second pad</td><td>Joystick 2: <code>PDL(3)</code> = X, <code>PDL(4)</code> = Y</td></tr>
+    <tr><td><kbd>A</kbd> or <kbd>X</kbd></td><td>Fire button A (bit 4 of port FD00)</td></tr>
+    <tr><td><kbd>B</kbd> or <kbd>Y</kbd></td><td>Fire button B (bit 5 of port FD00)</td></tr>
+  </table>
+  <div class="callout"><b class="t">Good to know</b>The values run from about 0 (left or up) to 255 (right or down) with about 128 in the middle. Which paddle number belongs to which connector was worked out from the circuit diagram; if a program expects another arrangement, tell the author. The Gyruss clone for the DAI uses this: press <kbd>P</kbd> on its title screen to switch to paddle control.</div>
+</section>
+
 <section id="toetsenbord">
-  <h2><span class="n">10</span>Keyboard and language</h2>
+  <h2><span class="n">12</span>Keyboard and language</h2>
   <p>The keyboard of the DAI does not look like that of a modern PC. Under <b>Options &gt; Keyboard</b> there are two choices:</p>
   <div class="grid">
     <div class="card"><h3>Automatic <span class="muted">(default)</span></h3>
@@ -297,6 +361,7 @@
     <li><b>Capitals and lower case:</b> as on the real DAI, letters give capitals without <kbd>Shift</kbd> and lower case with <kbd>Shift</kbd>. Caps Lock is ignored.</li>
     <li><b>Missing characters:</b> the DAI does not know all PC characters. <code>@ # { } | \ €</code> and accented letters do nothing.</li>
     <li><b>Digits on AZERTY:</b> the digit keys give an accent or another character without Shift, so for a digit you hold <kbd>Shift</kbd>, as everywhere on AZERTY.</li>
+    <li><b>The ^ key:</b> on Belgian and French keyboards ^ is a dead key that waits for a second character. The emulator types it directly as the DAI <kbd>^</kbd> key. A letter you type after it is typed plain (^ then <kbd>e</kbd> gives ^ and e, not &ecirc;).</li>
     <li>Enter, the arrows, Tab, Esc, Ctrl, Insert and Delete simply work.</li>
   </ul>
   <h3>Language</h3>
@@ -304,7 +369,7 @@
 </section>
 
 <section id="leds">
-  <h2><span class="n">11</span>The LEDs at the bottom</h2>
+  <h2><span class="n">13</span>The LEDs at the bottom</h2>
   <p>At the bottom right there are five LEDs: <b>Cassette</b>, <b>Disk 0</b>, <b>Disk 1</b>, <b>SD-DOS</b> and <b>Memocom</b>.</p>
   <table>
     <tr><th>Appearance</th><th>Meaning</th></tr>
@@ -316,7 +381,7 @@
 </section>
 
 <section id="valkuilen">
-  <h2><span class="n">12</span>What to watch out for</h2>
+  <h2><span class="n">14</span>What to watch out for</h2>
   <div class="grid">
     <div class="card"><h3>No ROM, no start</h3><p>If the ROM set and the character set are missing (for example because the folder <code>ROMs</code> was removed or moved), the emulator stays on the message &ldquo;Load the ROM set and the character set&rdquo;. Look in the log (Machine &gt; Log) to see which ROM was recognised.</p></div>
     <div class="card"><h3>Changing hardware = reset</h3><p>You change AM9511, disk drive and SD-DOS and then you reset. See <a href="#reset">the table</a>.</p></div>
@@ -330,7 +395,7 @@
 </section>
 
 <section id="gemaakt">
-  <h2><span class="n">13</span>How this emulator was made</h2>
+  <h2><span class="n">15</span>How this emulator was made</h2>
   <p>The application was <b>entirely generated with AI</b>. The maker gave the instructions, tried every version in Visual Studio and reported what was wrong. The reference was the MAME driver of the DAI (<code>src/mame/dai</code>).</p>
 
   <div class="timeline">
@@ -360,7 +425,7 @@
 </section>
 
 <section id="bouwen">
-  <h2><span class="n">14</span>Building and testing</h2>
+  <h2><span class="n">16</span>Building and testing</h2>
 <pre><code>dotnet run  --project src/DAI.Emulator.Desktop/DAI.Emulator.Desktop.csproj
 dotnet test tests/DAI.Emulator.Tests/DAI.Emulator.Tests.csproj</code></pre>
   <p class="muted">Requires: the .NET 10 SDK. The folders <code>ROMs</code> and <code>SD-kaart</code> are next to the program. The version number comes from <code>&lt;Version&gt;</code> in the csproj file and is shown in the title bar.</p>

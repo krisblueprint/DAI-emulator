@@ -93,6 +93,8 @@
   <a href="#sd">SD-DOS</a>
   <a href="#printer">Imprimante</a>
   <a href="#memocom">Memocom</a>
+  <a href="#debugger">Débogueur</a>
+  <a href="#paddles">Manettes</a>
   <a href="#toetsenbord">Clavier</a>
   <a href="#leds">Voyants</a>
   <a href="#valkuilen">Attention</a>
@@ -181,7 +183,7 @@
   <p class="muted">Les noms ci-dessous sont ceux de l'interface en français. Si vous choisissez une autre langue, les mêmes éléments se trouvent au même endroit dans cette langue.</p>
   <div class="grid">
     <div class="card"><h3>Machine</h3>
-      <p>Démarrer, Arrêter, Réinitialiser.<br><b>Journal</b> : ouvre la fenêtre du journal (rouge en cas d'erreur ; le titre « Machine » devient alors rouge aussi).<br><b>Coller du texte</b> (<kbd>Ctrl</kbd>+<kbd>V</kbd>) : tape le texte du presse-papiers dans le DAI.</p></div>
+      <p>Démarrer, Arrêter, Réinitialiser.<br><b>Journal</b> : ouvre la fenêtre du journal (rouge en cas d'erreur ; le titre « Machine » devient alors rouge aussi).<br><b>Coller du texte</b> (<kbd>Ctrl</kbd>+<kbd>V</kbd>) : tape le texte du presse-papiers dans le DAI.<br><b>Debugger (F12)</b> : ouvre le débogueur (voir <a href="#debugger">Débogueur</a>).</p></div>
     <div class="card"><h3>Cassette</h3>
       <p>Charger (WAV ou DAI), Rembobiner, Enregistrer (WAV ou DAI). L'enregistrement n'est possible qu'après que le DAI a écrit quelque chose sur la cassette et que le moteur est arrêté.</p></div>
     <div class="card"><h3>Disque</h3>
@@ -191,7 +193,11 @@
     <div class="card"><h3>Imprimante</h3>
       <p>&laquo;&nbsp;Imprimante connect&eacute;e (RS232)&nbsp;&raquo; et Afficher le papier. Effacer, Enregistrer en texte et Imprimer sont des boutons dans la fen&ecirc;tre Papier.</p></div>
     <div class="card"><h3>Options</h3>
-      <p><b>Chargement rapide</b>, <b>CPU</b> (1x à 25x), <b>AM9511</b>, <b>Firmware</b>, son du DAI, des disquettes et de la cassette, <b>Clavier</b>, <b>Langue</b> et tout en bas <b>ROM</b>.</p></div>
+      <p><b>Chargement rapide</b>, <b>CPU</b> (1x à 25x), <b>AM9511</b>, <b>Firmware</b>, son du DAI, des disquettes et de la cassette, <b>Clavier</b>, <b>Lignes de balayage CRT</b> (lignes sombres entre les lignes de l'image, comme sur un tube cathodique ; seul l'aspect change), <b>Langue</b> et tout en bas <b>ROM</b>.</p></div>
+    <div class="card"><h3>Memocom</h3>
+      <p>&laquo;&nbsp;Memocom connect&eacute;&nbsp;&raquo;, nouvelle bande, charger une bande, Enregistrer la bande sous et &eacute;jecter (voir <a href="#memocom">Memocom</a>).</p></div>
+    <div class="card"><h3>Manettes (paddles)</h3>
+      <p>Désactivé ou <b>Manette ou joystick</b>, et <b>Inverser l'axe vertical</b> (voir <a href="#paddles">Manettes</a>).</p></div>
     <div class="card"><h3>À propos</h3>
       <p>Une courte explication sur la naissance de l'application, et le bouton qui ouvre ce mode d'emploi.</p></div>
   </div>
@@ -283,8 +289,66 @@
   <div class="callout"><b class="t">Bon à savoir</b>Un fichier de cassette (<code>DAIMDCR1</code>) contient les 570&nbsp;000 cellules binaires d'une cassette de 95 secondes à 6000 bit/s. L'émulateur suit le comportement de la ROM d'origine, mais la manière dont le vrai DAI démarrait cette ROM n'est pas documentée : l'émulateur la démarre par l'autostart du bus DCE, comme SD-DOS. La vitesse de rembobinage est estimée. Tout a été testé avec la vraie ROM, mais pas avec tous les programmes.</div>
 </section>
 
+<section id="debugger">
+  <h2><span class="n">10</span>Débogueur</h2>
+  <p>Le débogueur fonctionne comme celui de MAME. Ouvrez-le avec <kbd>F12</kbd> ou avec <b>Machine &gt; Debugger (F12)</b> ; la même touche le ferme. Tant que la fenêtre n'est pas ouverte, l'émulateur tourne à pleine vitesse : aucun coût.</p>
+  <h3>Ce que vous voyez</h3>
+  <ul>
+    <li>Le <b>désassemblage</b> du code 8080 avec la flèche du PC, les points d'arrêt, les étiquettes et les commentaires. <kbd>Entrée</kbd> suit un saut ou un appel, <kbd>Retour arrière</kbd> revient. Les nombres peuvent s'afficher en <code>12h</code>, <code>$12</code> ou <code>0x12</code>.</li>
+    <li>Les <b>registres et indicateurs</b> (modifiables pendant la pause), la <b>pile</b>, la <b>pile d'appels</b> et les <b>expressions surveillées</b> que vous saisissez.</li>
+    <li>Des <b>fenêtres mémoire</b> (autant que vous voulez) : l'espace d'adressage du CPU, la RAM, la ROM, les quatre banques de ROM ou la RAM de pile. Les octets modifiés sont en rouge ; en pause, vous pouvez réécrire un octet. <b>Nouvelle fenêtre mémoire</b> en ouvre une autre.</li>
+    <li>L'<b>historique</b> des 100 000 dernières instructions, une trace des instructions dans un fichier et des marques de couverture du code.</li>
+  </ul>
+  <h3>Exécuter et avancer pas à pas</h3>
+  <table>
+    <tr><th>Touche</th><th>Action</th></tr>
+    <tr><td><kbd>F5</kbd> / <kbd>F6</kbd></td><td>Exécuter / interrompre (pause).</td></tr>
+    <tr><td><kbd>F11</kbd></td><td>Pas à pas détaillé (une instruction).</td></tr>
+    <tr><td><kbd>F10</kbd></td><td>Pas à pas principal (un <code>CALL</code> s'exécute d'un coup).</td></tr>
+    <tr><td><kbd>Maj</kbd>+<kbd>F11</kbd></td><td>Pas sortant (jusqu'au retour du sous-programme en cours).</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>F10</kbd></td><td>Exécuter jusqu'au curseur.</td></tr>
+    <tr><td><kbd>F8</kbd></td><td>Exécuter une image vidéo.</td></tr>
+    <tr><td><kbd>F9</kbd></td><td>Poser ou retirer un point d'arrêt au curseur.</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Aller à une adresse ou une étiquette.</td></tr>
+  </table>
+  <h3>Points d'arrêt et points de surveillance</h3>
+  <ul>
+    <li>Les <b>points d'arrêt</b> peuvent avoir une condition (par exemple <code>a==0 &amp;&amp; [hl]==FF</code>), un compteur d'ignorance et un message de journal ; avec un message de journal, le programme continue et seul le message est écrit.</li>
+    <li>Les <b>points de surveillance</b> arrêtent quand une adresse est lue, écrite ou les deux, éventuellement avec une condition sur <code>value</code>, <code>old</code> et <code>addr</code>. Vous pouvez aussi vous arrêter sur une interruption ou sur <code>HLT</code>, ou continuer jusqu'à la prochaine interruption.</li>
+  </ul>
+  <h3>Ligne de commande</h3>
+  <p>Tapez <code>help</code> pour la liste complète. Les commandes les plus utiles : <code>g</code> (go ; <code>g adresse</code> s'exécute jusqu'à cette adresse), <code>s</code> (step), <code>n</code> (over), <code>out</code>, <code>bp</code>, <code>wp</code>, <code>watch</code>, <code>r</code> et <code>set</code> (registres), <code>d</code> (désassembler), <code>m</code> (mémoire), <code>e</code> (modifier), <code>fill</code>, <code>find</code>, <code>label</code>, <code>comment</code>, <code>hist</code>, <code>calls</code>, <code>trace</code> et <code>eval</code>. Les nombres sont hexadécimaux (<code>1A2B</code>, <code>$1A2B</code> ou <code>1A2Bh</code>) ; les nombres décimaux commencent par <code>#</code>. Dans les expressions, vous pouvez utiliser les registres (<code>a</code>, <code>hl</code>, <code>sp</code>, <code>pc</code>), les indicateurs (<code>z</code>, <code>cy</code>), <code>[adr]</code> pour un octet, <code>{adr}</code> pour un mot, des étiquettes et les opérateurs <code>+ - * / &amp; | ^ &lt;&lt; &gt;&gt; == != &lt; &gt; &amp;&amp; ||</code>.</p>
+  <h3>Charger un programme en mémoire</h3>
+  <ol class="steps">
+    <li>Choisissez <b>Charger un fichier en RAM...</b> dans le menu du débogueur, ou tapez la commande <code>load fichier adresse</code> (par exemple <code>load game.bin 1000</code>).</li>
+    <li>Les octets bruts du fichier sont copiés dans la RAM à cette adresse. Lancez avec <code>set pc 1000</code> suivi de <code>g</code> ; depuis le BASIC, vous pouvez aussi utiliser <code>CALLM</code>. Attention : <code>g adresse</code> signifie &laquo;&nbsp;exécuter jusqu'à cette adresse&nbsp;&raquo;, pas &laquo;&nbsp;démarrer à cette adresse&nbsp;&raquo;.</li>
+    <li><b>Enregistrer la mémoire...</b> (commande <code>save fichier adresse longueur</code>) fait l'inverse : elle écrit un bloc de mémoire dans un fichier.</li>
+  </ol>
+  <h3>Étiquettes et commentaires</h3>
+  <p>Les étiquettes se chargent depuis des fichiers <code>.sym</code>, <code>.lst</code> ou <code>.txt</code> avec des lignes comme <code>NOM 1A2B</code> ou <code>NOM EQU 1A2Bh</code>. Vos points d'arrêt, étiquettes et commentaires sont conservés d'une session à l'autre. <b>Session du débogueur (txt)</b> enregistre un fichier texte de la session.</p>
+</section>
+
+<section id="paddles">
+  <h2><span class="n">11</span>Manettes (paddles) et joysticks</h2>
+  <p>Le DAI a six entrées de manette analogiques sur deux connecteurs et deux boutons de tir. L'émulateur reproduit le matériel (les monostables, le multiplexeur et le circuit temporisateur), de sorte que la fonction BASIC <code>PDL(n)</code> et les programmes qui lisent les manettes fonctionnent sans modification. Vous pouvez brancher une <b>manette de jeu ou un joystick</b>.</p>
+  <ol class="steps">
+    <li>Branchez une manette (Xbox ou similaire). Sous Windows, cela passe par XInput ou winmm, sous Linux par <code>/dev/input/js*</code> ; il n'y a rien à installer. macOS n'est pas pris en charge.</li>
+    <li>Choisissez <b>Manettes (paddles) &gt; Manette ou joystick</b>. Le choix est mémorisé. Une manette branchée plus tard est reconnue automatiquement.</li>
+    <li>Utilisez le stick. <b>Manettes (paddles) &gt; Inverser l'axe vertical</b> échange le haut et le bas.</li>
+  </ol>
+  <h3>Quelle entrée fait quoi</h3>
+  <table>
+    <tr><th>Manette</th><th>Sur le DAI</th></tr>
+    <tr><td>Stick gauche (ou croix directionnelle) de la première manette</td><td>Joystick 1 : <code>PDL(0)</code> = X, <code>PDL(1)</code> = Y</td></tr>
+    <tr><td>Stick droit de la première manette, ou stick gauche d'une seconde manette</td><td>Joystick 2 : <code>PDL(3)</code> = X, <code>PDL(4)</code> = Y</td></tr>
+    <tr><td><kbd>A</kbd> ou <kbd>X</kbd></td><td>Bouton de tir A (bit 4 du port FD00)</td></tr>
+    <tr><td><kbd>B</kbd> ou <kbd>Y</kbd></td><td>Bouton de tir B (bit 5 du port FD00)</td></tr>
+  </table>
+  <div class="callout"><b class="t">Bon à savoir</b>Les valeurs vont d'environ 0 (gauche ou haut) à 255 (droite ou bas), avec environ 128 au milieu. Le numéro de manette correspondant à chaque connecteur a été déduit du schéma ; si un programme attend une autre disposition, signalez-le à l'auteur. Le clone de Gyruss pour le DAI l'utilise : appuyez sur <kbd>P</kbd> à l'écran-titre pour passer à la commande par manette.</div>
+</section>
+
 <section id="toetsenbord">
-  <h2><span class="n">10</span>Clavier et langue</h2>
+  <h2><span class="n">12</span>Clavier et langue</h2>
   <p>Le clavier du DAI ne ressemble pas à celui d'un PC moderne. Sous <b>Options &gt; Clavier</b>, il y a deux choix :</p>
   <div class="grid">
     <div class="card"><h3>Automatique <span class="muted">(par défaut)</span></h3>
@@ -297,6 +361,7 @@
     <li><b>Majuscules et minuscules :</b> comme sur le vrai DAI, les lettres donnent des majuscules sans <kbd>Maj</kbd> et des minuscules avec <kbd>Maj</kbd>. Le verrouillage des majuscules est ignoré.</li>
     <li><b>Caractères manquants :</b> le DAI ne connaît pas tous les caractères d'un PC. <code>@ # { } | \ €</code> et les lettres accentuées ne font rien.</li>
     <li><b>Chiffres sur AZERTY :</b> les touches de chiffres donnent sans Maj un accent ou un autre caractère ; pour un chiffre, maintenez donc <kbd>Maj</kbd> enfoncée, comme partout sur AZERTY.</li>
+    <li><b>La touche ^ :</b> sur les claviers belges et français, ^ est une touche morte qui attend un second caractère. L'émulateur la tape directement comme la touche <kbd>^</kbd> du DAI. Une lettre tapée ensuite est saisie telle quelle (^ puis <kbd>e</kbd> donne ^ et e, pas &ecirc;).</li>
     <li>Entrée, les flèches, Tab, Échap, Ctrl, Inser et Suppr fonctionnent normalement.</li>
   </ul>
   <h3>Langue</h3>
@@ -304,7 +369,7 @@
 </section>
 
 <section id="leds">
-  <h2><span class="n">11</span>Les voyants en bas</h2>
+  <h2><span class="n">13</span>Les voyants en bas</h2>
   <p>En bas à droite se trouvent cinq voyants : <b>Cassette</b>, <b>Disque 0</b>, <b>Disque 1</b>, <b>SD-DOS</b> et <b>Memocom</b>.</p>
   <table>
     <tr><th>Aspect</th><th>Signification</th></tr>
@@ -316,7 +381,7 @@
 </section>
 
 <section id="valkuilen">
-  <h2><span class="n">12</span>À quoi faire attention</h2>
+  <h2><span class="n">14</span>À quoi faire attention</h2>
   <div class="grid">
     <div class="card"><h3>Pas de ROM, pas de démarrage</h3><p>Si le jeu de ROM et le jeu de caractères manquent (par exemple parce que le dossier <code>ROMs</code> a été supprimé ou déplacé), l'émulateur reste sur le message « Chargez le jeu de ROM et le jeu de caractères ». Regardez dans le journal (Machine &gt; Journal) quelle ROM a été reconnue.</p></div>
     <div class="card"><h3>Changer le matériel = réinitialiser</h3><p>Vous modifiez AM9511, lecteur ou SD-DOS, puis vous réinitialisez. Voir <a href="#reset">le tableau</a>.</p></div>
@@ -330,7 +395,7 @@
 </section>
 
 <section id="gemaakt">
-  <h2><span class="n">13</span>Comment cet émulateur a été réalisé</h2>
+  <h2><span class="n">15</span>Comment cet émulateur a été réalisé</h2>
   <p>L'application a été <b>entièrement générée par IA</b>. Son auteur a donné les instructions, essayé chaque version dans Visual Studio et signalé ce qui n'allait pas. La référence était le pilote MAME du DAI (<code>src/mame/dai</code>).</p>
 
   <div class="timeline">
@@ -360,7 +425,7 @@
 </section>
 
 <section id="bouwen">
-  <h2><span class="n">14</span>Compiler et tester</h2>
+  <h2><span class="n">16</span>Compiler et tester</h2>
 <pre><code>dotnet run  --project src/DAI.Emulator.Desktop/DAI.Emulator.Desktop.csproj
 dotnet test tests/DAI.Emulator.Tests/DAI.Emulator.Tests.csproj</code></pre>
   <p class="muted">Prérequis : le SDK .NET 10. Les dossiers <code>ROMs</code> et <code>SD-kaart</code> se trouvent à côté du programme. Le numéro de version provient de <code>&lt;Version&gt;</code> dans le fichier csproj et s'affiche dans la barre de titre.</p>

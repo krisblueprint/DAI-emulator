@@ -93,6 +93,8 @@
   <a href="#sd">SD-DOS</a>
   <a href="#printer">Printer</a>
   <a href="#memocom">Memocom</a>
+  <a href="#debugger">Debugger</a>
+  <a href="#paddles">Paddles</a>
   <a href="#toetsenbord">Toetsenbord</a>
   <a href="#leds">Led's</a>
   <a href="#valkuilen">Let op</a>
@@ -181,7 +183,7 @@
   <p class="muted">De namen hieronder zijn de Engelse standaardnamen. Kies je een andere taal, dan staan dezelfde items in die taal op dezelfde plek.</p>
   <div class="grid">
     <div class="card"><h3>Machine</h3>
-      <p>Start, Stop, Reset.<br><b>Log</b>: opent het logvenster (rood bij fouten, ook de titel &ldquo;Machine&rdquo; kleurt dan rood).<br><b>Paste text</b> (<kbd>Ctrl</kbd>+<kbd>V</kbd>): tekst van het klembord in de DAI typen.</p></div>
+      <p>Start, Stop, Reset.<br><b>Log</b>: opent het logvenster (rood bij fouten, ook de titel &ldquo;Machine&rdquo; kleurt dan rood).<br><b>Paste text</b> (<kbd>Ctrl</kbd>+<kbd>V</kbd>): tekst van het klembord in de DAI typen.<br><b>Debugger (F12)</b>: opent de debugger (zie <a href="#debugger">Debugger</a>).</p></div>
     <div class="card"><h3>Cassette</h3>
       <p>Load (WAV of DAI), Rewind, Save (WAV of DAI). Opslaan is pas mogelijk nadat de DAI iets op cassette heeft gezet en de motor stilstaat.</p></div>
     <div class="card"><h3>Disk</h3>
@@ -191,7 +193,11 @@
     <div class="card"><h3>Printer</h3>
       <p>&ldquo;Printer aangesloten (RS232)&rdquo; en Papier tonen. Wissen, Opslaan als tekst en Afdrukken staan als knoppen in het venster Papier.</p></div>
     <div class="card"><h3>Options</h3>
-      <p><b>Fast loading</b>, <b>CPU</b> (1x tot 25x), <b>AM9511</b>, <b>Firmware</b>, DAI-, disk- en cassettegeluid, <b>Keyboard</b>, <b>Language</b> en onderaan <b>ROMs</b>.</p></div>
+      <p><b>Fast loading</b>, <b>CPU</b> (1x tot 25x), <b>AM9511</b>, <b>Firmware</b>, DAI-, disk- en cassettegeluid, <b>Keyboard</b>, <b>CRT scan lines</b> (donkere lijnen tussen de beeldlijnen, zoals op een beeldbuis; alleen het uiterlijk verandert), <b>Language</b> en onderaan <b>ROMs</b>.</p></div>
+    <div class="card"><h3>Memocom</h3>
+      <p>&ldquo;Memocom connected&rdquo;, nieuwe tape, tape laden, Save tape as en uitwerpen (zie <a href="#memocom">Memocom</a>).</p></div>
+    <div class="card"><h3>Paddles</h3>
+      <p>Uit of <b>Gamepad of joystick</b>, en <b>Verticale as omdraaien</b> (zie <a href="#paddles">Paddles</a>).</p></div>
     <div class="card"><h3>About</h3>
       <p>Korte uitleg over het ontstaan van de applicatie.</p></div>
   </div>
@@ -283,8 +289,66 @@
   <div class="callout"><b class="t">Goed om te weten</b>Een tapebestand (<code>DAIMDCR1</code>) bewaart de 570&nbsp;000 bitcellen van een tape van 95 seconden aan 6000 bit/s. De emulator volgt het gedrag van de originele ROM, maar hoe de echte DAI die ROM startte is niet gedocumenteerd: de emulator start hem via de autostart van de DCE-bus, zoals bij SD-DOS. De terugspoelsnelheid van de tape is geschat. Alles is getest met de echte ROM, maar niet met elk programma.</div>
 </section>
 
+<section id="debugger">
+  <h2><span class="n">10</span>Debugger</h2>
+  <p>De debugger werkt zoals die van MAME. Open hem met <kbd>F12</kbd> of met <b>Machine &gt; Debugger (F12)</b>; dezelfde toets sluit hem weer. Zolang het venster niet open is, draait de emulator op volle snelheid: je betaalt er niets voor.</p>
+  <h3>Wat je ziet</h3>
+  <ul>
+    <li><b>Disassemblage</b> van de 8080-code met de PC-pijl, breakpoint-bolletjes, labels en commentaar. <kbd>Enter</kbd> volgt een sprong of call, <kbd>Backspace</kbd> gaat terug. Getallen kunnen als <code>12h</code>, <code>$12</code> of <code>0x12</code> getoond worden.</li>
+    <li><b>Registers en vlaggen</b> (aanpasbaar zolang de DAI gepauzeerd is), de <b>stack</b>, de <b>call-stack</b> en <b>watch-expressies</b> die je zelf intikt.</li>
+    <li><b>Geheugenvensters</b> (zoveel je wilt): de adresruimte van de CPU, RAM, ROM, de vier ROM-banken of het stack-RAM. Bytes die veranderd zijn zijn rood; in pauze kun je een byte overtikken. <b>Nieuw geheugenvenster</b> opent er nog een.</li>
+    <li>De <b>historie</b> van de laatste 100.000 instructies, een instructietrace naar een bestand en dekkingsmarkeringen (welke code is uitgevoerd).</li>
+  </ul>
+  <h3>Uitvoeren en stappen</h3>
+  <table>
+    <tr><th>Toets</th><th>Actie</th></tr>
+    <tr><td><kbd>F5</kbd> / <kbd>F6</kbd></td><td>Uitvoeren / onderbreken (pauze).</td></tr>
+    <tr><td><kbd>F11</kbd></td><td>Stap in (één instructie).</td></tr>
+    <tr><td><kbd>F10</kbd></td><td>Stap over (een <code>CALL</code> loopt in één keer door).</td></tr>
+    <tr><td><kbd>Shift</kbd>+<kbd>F11</kbd></td><td>Stap uit (tot de huidige subroutine terugkeert).</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>F10</kbd></td><td>Uitvoeren tot de cursor.</td></tr>
+    <tr><td><kbd>F8</kbd></td><td>Eén beeld (frame) uitvoeren.</td></tr>
+    <tr><td><kbd>F9</kbd></td><td>Breakpoint zetten of verwijderen op de cursor.</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>G</kbd></td><td>Naar een adres of label gaan.</td></tr>
+  </table>
+  <h3>Breakpoints en watchpoints</h3>
+  <ul>
+    <li><b>Breakpoints</b> kunnen een voorwaarde hebben (bijvoorbeeld <code>a==0 &amp;&amp; [hl]==FF</code>), een negeer-teller en een logbericht; met een logbericht blijft het programma lopen en wordt alleen het bericht geschreven.</li>
+    <li><b>Watchpoints</b> stoppen als een adres gelezen, geschreven of beide wordt, eventueel met een voorwaarde op <code>value</code>, <code>old</code> en <code>addr</code>. Je kunt ook stoppen op een interrupt of op <code>HLT</code>, of doorlopen tot de volgende interrupt.</li>
+  </ul>
+  <h3>Opdrachtregel</h3>
+  <p>Tik <code>help</code> voor de volledige lijst. De handigste opdrachten: <code>g</code> (go; <code>g adres</code> loopt door tot dat adres), <code>s</code> (step), <code>n</code> (over), <code>out</code>, <code>bp</code>, <code>wp</code>, <code>watch</code>, <code>r</code> en <code>set</code> (registers), <code>d</code> (disassembleren), <code>m</code> (geheugen), <code>e</code> (bewerken), <code>fill</code>, <code>find</code>, <code>label</code>, <code>comment</code>, <code>hist</code>, <code>calls</code>, <code>trace</code> en <code>eval</code>. Getallen zijn hexadecimaal (<code>1A2B</code>, <code>$1A2B</code> of <code>1A2Bh</code>); decimale getallen beginnen met <code>#</code>. In expressies kun je registers (<code>a</code>, <code>hl</code>, <code>sp</code>, <code>pc</code>), vlaggen (<code>z</code>, <code>cy</code>), <code>[adres]</code> voor een byte, <code>{adres}</code> voor een woord, labels en de operatoren <code>+ - * / &amp; | ^ &lt;&lt; &gt;&gt; == != &lt; &gt; &amp;&amp; ||</code> gebruiken.</p>
+  <h3>Een programma in het geheugen laden</h3>
+  <ol class="steps">
+    <li>Kies <b>Geheugen laden in RAM...</b> in het menu van de debugger, of tik de opdracht <code>load bestand adres</code> (bijvoorbeeld <code>load game.bin 1000</code>).</li>
+    <li>De ruwe bytes van het bestand worden op dat adres in het RAM gezet. Start met <code>set pc 1000</code> gevolgd door <code>g</code>; vanuit BASIC kan ook met <code>CALLM</code>. Let op: <code>g adres</code> betekent &ldquo;uitvoeren tot dat adres bereikt wordt&rdquo;, niet &ldquo;beginnen op dat adres&rdquo;.</li>
+    <li><b>Geheugen opslaan...</b> (opdracht <code>save bestand adres lengte</code>) doet het omgekeerde: een stuk geheugen naar een bestand schrijven.</li>
+  </ol>
+  <h3>Labels en commentaar</h3>
+  <p>Labels kun je laden uit <code>.sym</code>-, <code>.lst</code>- of <code>.txt</code>-bestanden met regels als <code>NAAM 1A2B</code> of <code>NAAM EQU 1A2Bh</code>. Je breakpoints, labels en commentaar worden onthouden tussen sessies. <b>Debugger-sessie (txt)</b> bewaart een tekstbestand van de sessie.</p>
+</section>
+
+<section id="paddles">
+  <h2><span class="n">11</span>Paddles en joysticks</h2>
+  <p>De DAI heeft zes analoge paddle-ingangen op twee connectoren en twee vuurknoppen. De emulator bootst de hardware na (de one-shot-timers, de multiplexer en de timerchip), dus de BASIC-functie <code>PDL(n)</code> en programma's die de paddles lezen werken ongewijzigd. Je kunt een <b>gamepad of joystick</b> aansluiten.</p>
+  <ol class="steps">
+    <li>Sluit een gamepad aan (Xbox of gelijkaardig). Op Windows werkt dit via XInput of winmm, op Linux via <code>/dev/input/js*</code>; je hoeft niets te installeren. macOS wordt niet ondersteund.</li>
+    <li>Kies <b>Paddles &gt; Gamepad of joystick</b>. De keuze wordt bewaard. Een gamepad die je later aansluit wordt vanzelf herkend.</li>
+    <li>Gebruik de stick. <b>Paddles &gt; Verticale as omdraaien</b> wisselt omhoog en omlaag om.</li>
+  </ol>
+  <h3>Welke ingang doet wat</h3>
+  <table>
+    <tr><th>Gamepad</th><th>Op de DAI</th></tr>
+    <tr><td>Linkerstick (of D-pad) van de eerste pad</td><td>Joystick 1: <code>PDL(0)</code> = X, <code>PDL(1)</code> = Y</td></tr>
+    <tr><td>Rechterstick van de eerste pad, of linkerstick van een tweede pad</td><td>Joystick 2: <code>PDL(3)</code> = X, <code>PDL(4)</code> = Y</td></tr>
+    <tr><td><kbd>A</kbd> of <kbd>X</kbd></td><td>Vuurknop A (bit 4 van poort FD00)</td></tr>
+    <tr><td><kbd>B</kbd> of <kbd>Y</kbd></td><td>Vuurknop B (bit 5 van poort FD00)</td></tr>
+  </table>
+  <div class="callout"><b class="t">Goed om te weten</b>De waarden lopen van ongeveer 0 (links of omhoog) tot 255 (rechts of omlaag) met ongeveer 128 in het midden. Welk paddlenummer bij welke connector hoort, is uit het schema afgeleid; verwacht een programma een andere indeling, laat het de auteur weten. De Gyruss-kloon voor de DAI gebruikt dit: druk op het titelscherm op <kbd>P</kbd> om over te schakelen naar paddle-besturing.</div>
+</section>
+
 <section id="toetsenbord">
-  <h2><span class="n">10</span>Toetsenbord en taal</h2>
+  <h2><span class="n">12</span>Toetsenbord en taal</h2>
   <p>Het toetsenbord van de DAI lijkt niet op dat van een moderne pc. Onder <b>Options &gt; Keyboard</b> zijn er twee keuzes:</p>
   <div class="grid">
     <div class="card"><h3>Automatic <span class="muted">(standaard)</span></h3>
@@ -297,6 +361,7 @@
     <li><b>Hoofd- en kleine letters:</b> net als op de echte DAI geven letters hoofdletters zonder <kbd>Shift</kbd> en kleine letters met <kbd>Shift</kbd>. Caps Lock wordt genegeerd.</li>
     <li><b>Ontbrekende tekens:</b> de DAI kent niet alle pc-tekens. <code>@ # { } | \ €</code> en letters met accent doen niets.</li>
     <li><b>Cijfers op AZERTY:</b> de cijfertoetsen geven zonder Shift een accent of ander teken, dus voor een cijfer houd je <kbd>Shift</kbd> ingedrukt, zoals overal op AZERTY.</li>
+    <li><b>De ^-toets:</b> op Belgische en Franse toetsenborden is ^ een dode toets die op een tweede teken wacht. De emulator typt hem rechtstreeks als de DAI-toets <kbd>^</kbd>. Een letter die je erna typt, komt gewoon als letter (^ en daarna <kbd>e</kbd> geeft ^ en e, geen &ecirc;).</li>
     <li>Enter, de pijltjes, Tab, Esc, Ctrl, Insert en Delete werken gewoon.</li>
   </ul>
   <h3>Taal</h3>
@@ -304,7 +369,7 @@
 </section>
 
 <section id="leds">
-  <h2><span class="n">11</span>De led's onderaan</h2>
+  <h2><span class="n">13</span>De led's onderaan</h2>
   <p>Rechtsonder staan vijf led's: <b>Cassette</b>, <b>Disk 0</b>, <b>Disk 1</b>, <b>SD-DOS</b> en <b>Memocom</b>.</p>
   <table>
     <tr><th>Weergave</th><th>Betekenis</th></tr>
@@ -316,7 +381,7 @@
 </section>
 
 <section id="valkuilen">
-  <h2><span class="n">12</span>Waar je op moet letten</h2>
+  <h2><span class="n">14</span>Waar je op moet letten</h2>
   <div class="grid">
     <div class="card"><h3>Geen ROM, geen start</h3><p>Ontbreken de ROM-set en de tekenset (bijvoorbeeld omdat de map <code>ROMs</code> verwijderd of verplaatst is), dan blijft de emulator op de melding &ldquo;Laad de ROM-set en de tekenset&rdquo;. Kijk in het log (Machine &gt; Log) welke ROM herkend werd.</p></div>
     <div class="card"><h3>Hardware wijzigen = resetten</h3><p>AM9511, diskdrive en SD-DOS pas je aan en daarna reset je. Zie <a href="#reset">de tabel</a>.</p></div>
@@ -330,7 +395,7 @@
 </section>
 
 <section id="gemaakt">
-  <h2><span class="n">13</span>Hoe deze emulator gemaakt werd</h2>
+  <h2><span class="n">15</span>Hoe deze emulator gemaakt werd</h2>
   <p>De applicatie is <b>volledig met AI gegenereerd</b>. De maker gaf de opdrachten, probeerde elke versie uit in Visual Studio en meldde wat er niet klopte. De referentie was de MAME-driver van de DAI (<code>src/mame/dai</code>).</p>
 
   <div class="timeline">
@@ -360,7 +425,7 @@
 </section>
 
 <section id="bouwen">
-  <h2><span class="n">14</span>Bouwen en testen</h2>
+  <h2><span class="n">16</span>Bouwen en testen</h2>
 <pre><code>dotnet run  --project src/DAI.Emulator.Desktop/DAI.Emulator.Desktop.csproj
 dotnet test tests/DAI.Emulator.Tests/DAI.Emulator.Tests.csproj</code></pre>
   <p class="muted">Vereist: de .NET 10 SDK. De map <code>ROMs</code> en de map <code>SD-kaart</code> staan naast het programma. Het versienummer komt uit <code>&lt;Version&gt;</code> in het csproj-bestand en staat in de titelbalk.</p>
