@@ -89,6 +89,8 @@ Open it with **F12** (menu Machine > Debugger). The debugger works like the one 
 - **Expressions**: registers (`a hl sp pc`), flags (`z cy`), `[addr]` byte, `{addr}` word, labels, `+ - * / & | ^ << >> == != < > && ||`. Numbers are hex (`1A2B`, `$1A2B`, `1A2Bh`); decimal as `#123`.
 - Labels can be loaded from `.sym`/`.lst`/`.txt` files (`NAME 1A2B`, `NAME EQU 1A2Bh`, ...). Breakpoints, labels and comments are saved between sessions.
 
+The command line, its help text and its messages follow the language chosen under Options > Language (English, Dutch, French) (1.32).
+
 Without a debugger window open there is no speed penalty.
 
 ## Paddles and joysticks (1.31)
@@ -98,6 +100,10 @@ The six paddle inputs of the DAI (sheet 8 of the schematic) are emulated: the 55
 Menu **Paddles**: **gamepad/joystick** (Xbox and other pads on Windows through XInput/winmm, `/dev/input/js*` on Linux; no extra packages; not on macOS). The first pad's left stick is joystick 1, its right stick (or the left stick of a second pad) is joystick 2; A/X = button A, B/Y = button B. D-pad works as a stick.
 
 Also fixed: the 8253 registers are at FC00, FC02, FC04 and FC06 (address lines A1 and A2 go to the chip), as the firmware uses them.
+
+## Random generator (1.32)
+
+Bit 6 of port FD00 is the random generator of the DAI (sheet 7 of the schematic: a noise source sampled by a flip-flop). It now returns a new random bit at every read. Games use it for random numbers; in Phoenix, for example, the enemies never attacked or fired without it.
 
 ## License
 

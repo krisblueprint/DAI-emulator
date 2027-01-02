@@ -274,7 +274,7 @@ public class DebugCommandTests {
         var (m, d, c) = Make(); c.Execute("label START 1000"); c.Execute("d start 1"); Assert.Contains("START:", Out(d)); c.Execute("eval start+5"); Assert.Contains("1005", Out(d)); c.Execute("p #255"); Assert.Contains("FF", Out(d));
     }
     [Fact] public void SetRegisterByCommand() { var (m, d, c) = Make(); c.Execute("r hl=4000"); Assert.Equal(0x4000, m.Cpu.HL); c.Execute("set a 12"); Assert.Equal(0x12, m.Cpu.A); }
-    [Fact] public void ErrorsArePrintedNotThrown() { var (m, d, c) = Make(); c.Execute("bp 1000 if a=="); Assert.Contains("FOUT", Out(d)); c.Execute("bogus"); Assert.Contains("Onbekend commando", Out(d)); }
+    [Fact] public void ErrorsArePrintedNotThrown() { var (m, d, c) = Make(); c.Execute("bp 1000 if a=="); Assert.Contains("ERROR", Out(d)); c.Execute("bogus"); Assert.Contains("Unknown command", Out(d)); }
     [Fact] public void SessionRoundTrip() {
         var (m, d, c) = Make(); c.Execute("bp 1005 if a==2b"); c.Execute("wp 8000,4,rw"); c.Execute("watch [8000]"); c.Execute("label FOO 1005"); c.Execute("bp 1003"); c.Execute("bpoff 1003");
         string text = d.SaveSession();
@@ -282,7 +282,23 @@ public class DebugCommandTests {
         Assert.Equal(2, d2.Breakpoints.Count); Assert.Single(d2.Watchpoints); Assert.Single(d2.Watches); Assert.Equal("FOO", d2.Symbols.NameAt(0x1005));
         Assert.False(d2.Breakpoints.First(b => b.Address == 0x1003).Enabled);
     }
-    [Fact] public void HistoryAndCalls() { var (m, d, c) = Make(); c.Execute("s 3"); c.Execute("hist 2"); Assert.Contains("MVI", Out(d)); c.Execute("calls"); Assert.Contains("leeg", Out(d)); }
+    [Fact] public void HistoryAndCalls() { var (m, d, c) = Make(); c.Execute("s 3"); c.Execute("hist 2"); Assert.Contains("MVI", Out(d)); c.Execute("calls"); Assert.Contains("empty", Out(d)); }
     [Fact] public void RunToAddressCommand() { var (m, d, c) = Make(); c.Execute("gt 1005"); d.Run(100000); Assert.Equal(0x1005, m.Cpu.PC); }
-    [Fact] public void HelpPrints() { var (m, d, c) = Make(); c.Execute("help"); Assert.Contains("bp adres", Out(d)); }
+    [Fact] public void CommandOutputFollowsTheLanguage()
+    {
+        var old = DaiText.Language;
+        try
+        {
+            foreach (var (lang, help, none, err) in new[] { (DaiLanguage.Dutch, "bp adres", "Geen breakpoints.", "FOUT"), (DaiLanguage.English, "bp address", "No breakpoints.", "ERROR"), (DaiLanguage.French, "bp adresse", "Aucun point d'arrêt.", "ERREUR") })
+            {
+                DaiText.Language = lang;
+                var (m, d, c) = Make();
+                c.Execute("help"); Assert.Contains(help, Out(d));
+                c.Execute("bpl"); Assert.Contains(none, Out(d));
+                c.Execute("bp 1000 if a=="); Assert.Contains(err, Out(d));
+            }
+        }
+        finally { DaiText.Language = old; }
+    }
+    [Fact] public void HelpPrints() { var (m, d, c) = Make(); c.Execute("help"); Assert.Contains("bp address", Out(d)); }
 }

@@ -15,9 +15,13 @@ public sealed class DaiDiscreteIo : IMemoryMappedDevice {
     public long SoundWrites {get;private set;}
     /// <summary>Raised when FD01 is accessed: the paddle timers start.</summary>
     public Action? PaddleTriggered {get;set;}
+    // Bit 6 of FD00 is the "random generator" of the DAI (sheet 7: a transistor noise source sampled by a flip-flop, RP1). Every read
+    // gives a new, independent bit; games such as Phoenix read it several times in a row to build random numbers (enemy fire, ...).
+    private uint randomState=0x2545F491;
+    private bool NextRandomBit() { uint x=randomState; x^=x<<13; x^=x>>17; x^=x<<5; randomState=x; return (x&0x10000)!=0; }
     public byte Read(ushort address) { if(address==PaddleTriggerAddress)PaddleTriggered?.Invoke(); return ReadCore(address); }
     private byte ReadCore(ushort address) => address switch {
-        InputAddress => (byte)((InputOtherBits&0x7f)|(CassetteInputHigh?0x80:0)),
+        InputAddress => (byte)((InputOtherBits&0x3f)|(NextRandomBit()?0x40:0)|(CassetteInputHigh?0x80:0)),
         _ => 0xff
     };
     public void Write(ushort address,byte value) {

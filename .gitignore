@@ -123,3 +123,6 @@ $RECYCLE.BIN/
 *.swp
 
 publish-linux/
+
+# The debugger source folder is named Debug: keep it (the rule above is for Visual Studio output)
+!src/DAI.Emulator.Core/Debug/
